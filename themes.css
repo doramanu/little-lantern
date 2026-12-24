@@ -447,3 +447,10 @@ html body .blk.f-tape :is(h2,label,.free9){color:var(--ink)!important;text-shado
 .blk.hue>header h2{color:color-mix(in srgb,var(--tint) 32%,var(--ink))!important}
 .tall9{max-height:38vh;overflow:hidden;border-radius:22px;opacity:.94}
 .ownhead .mini{background:var(--solid);border:1px solid var(--line)}
+/* rows of choices never run over each other: a button is at least as wide as its words, and the row wraps */
+dialog:not(.board9) .choice>button{flex:1 1 auto;min-width:max-content;max-width:100%;padding-inline:14px}
+/* New page and Edit the menu stay in view at the bottom of the sidebar */
+@media(min-width:861px){#nav .navfoot{position:sticky;bottom:-8px;z-index:3;margin-top:8px}#nav .navfoot button{background:var(--solid)!important;color:var(--ink);border:1px solid var(--line)!important;box-shadow:0 4px 12px rgba(0,0,0,.14)}[data-theme] #nav .navfoot button{color:var(--ink)}#nav .navfoot #nav-new{border-style:solid!important}}
+.choice.choice:has(>:nth-child(4):last-child)>button{white-space:normal;line-height:1.15}
+[data-pixel] :is(.choice.choice button,.mini){white-space:normal;line-height:1.15;max-width:100%}[data-pixel] #main .breath .choice button,[data-pixel] #main .choice button{padding-inline:6px;overflow-wrap:anywhere}
+.jb9 b,[id^=jb-] b{overflow-wrap:anywhere;font-size:max(13px,.92em)}

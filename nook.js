@@ -152,7 +152,7 @@ function quickAdd() {
   dialog('Add anything', close => h('form', { onsubmit: e => {
     e.preventDefault(); if (!v.trim()) return $('#qa').focus(); const u = understand(v); close();
     undoable(`${u.text}: ${say(u)}.`, () => putAway(u)); Scene.burst(innerWidth / 2, innerHeight / 2, 24);
-  } }, h('input', { id: 'qa', maxlength: 400, autocomplete: 'off', placeholder: 'Dentist Tuesday 9am', 'aria-label': 'What to add', oninput: e => { v = e.target.value; const u = v.trim() && understand(v); $('#qp').replaceChildren(...(u ? [h('b', {}, u.text), h('span', {}, say(u))] : [h('span', {}, 'Write it the way you would say it.')])); } }), h('div', { id: 'qp', class: 'qp', 'aria-live': 'polite' }, h('span', {}, 'Write it the way you would say it.')), h('div', { class: 'row end' }, h('button', { class: 'main' }, 'Add it'))), 'quick');
+  } }, h('input', { id: 'qa', maxlength: 400, autocomplete: 'off', placeholder: 'Dentist Tuesday 9am', 'aria-label': 'What to add', oninput: e => { v = e.target.value; const u = v.trim() && understand(v); $('#qp').replaceChildren(...(u ? [h('b', {}, u.text), h('span', {}, say(u))] : [h('span', {}, 'Write it the way you would say it.')])); } }), h('div', { id: 'qp', class: 'qp', 'aria-live': 'polite' }, h('span', {}, 'Write it the way you would say it.')), h('div', { class: 'row between' }, h('button', { type: 'button', class: 'mini', id: 'qa-page', onclick: () => { close(); newPage(); } }, icon('page'), 'New page'), h('button', { class: 'main' }, 'Add it'))), 'quick');
   $('#qa').focus();
 }
 addEventListener('keydown', e => { if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && !$('dialog') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) { e.preventDefault(); quickAdd(); } });
