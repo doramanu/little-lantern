@@ -2,7 +2,7 @@
 /* The journal of every day, a larger store for years of entries, bingo, watchlist, music, and the Studio:
    skills, projects, Japanese, belly dance and pilates. Loaded before app.js; it only defines things. */
 
-Object.assign(EXTRAS, { jars: 'Memory jars', peek: 'Dream of the day', bingo: 'Bingo', watch: 'Watchlist', songs: 'On repeat', skills: 'Skills', projects: 'Projects' });
+Object.assign(EXTRAS, { quote: 'Uplifting quote', jars: 'Memory jars', peek: 'Dream of the day', bingo: 'Bingo', watch: 'Watchlist', songs: 'On repeat', skills: 'Skills', projects: 'Projects' });
 
 /* ---------- room for many years: a second, much larger store in the same browser ---------- */
 const BIG = 'moonlit-planner-v1-big';
@@ -30,6 +30,7 @@ function studioSaved(o, { str, num, isDay, arr, id }) {
     skills: arr(o.skills).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'A skill', start: d0(x.start) || today(), done: d0(x.done), note: str(x.note, 2000) })),
     projects: arr(o.projects).map(x => ({ id: id(x.id), name: str(x.name, 120) || 'A project', about: str(x.about, 2000), url: cleanUrl(x.url), stage: Math.round(num(x.stage, 0, 3, 0)), start: d0(x.start) || today(), done: d0(x.done) })),
     bingo: Object.fromEntries(Object.entries(o.bingo || {}).filter(([y, l]) => /^\d{4}$/.test(y) && Array.isArray(l)).map(([y, l]) => [y, Array.from({ length: 25 }, (_, i) => ({ t: str(l[i]?.t, 80), d: d0(l[i]?.d) }))])),
+    quotes: (Array.isArray(o.quotes) ? o.quotes : []).filter(q => typeof q === 'string' && q.trim()).map(q => q.slice(0, 240)).slice(0, 500), qseen: (Array.isArray(o.qseen) ? o.qseen : []).filter(q => typeof q === 'string').map(q => q.slice(0, 240)).slice(-600),
     jars: Array.isArray(o.jars) ? arr(o.jars).slice(0, 8).map((x, i) => ({ id: id(x.id), name: str(x.name, 40) || 'A jar', ask: str(x.ask, 160), tint: Math.round(num(x.tint, 0, 5, i % 6)) })) : jarStart(),
     corners: cornersSaved(o.corners, { str, num, isDay, arr, id })
   };
@@ -320,3 +321,20 @@ function jarsDialog() {
 }
 // Asks again until today has its note, but never blocks anything.
 function askNote() { if (!S.started || locked || !needNote() || $('dialog') || ui.view === 'today' && $('#jarnote') === document.activeElement || $('#toast .toast')) return; toast('Today still needs a note for your jars.', ['Write it', () => { go('today'); $('.jarsc')?.scrollIntoView({ block: 'center' }); $('#jarnote')?.focus({ preventScroll: true }); }], 14000); }
+
+/* ---------- a fresh quote each time the planner opens ---------- */
+const QUOTES = ['You are allowed to begin again at four in the afternoon.', 'Small steps still leave footprints.', 'Today only needs the next kind thing.', 'Rest is part of the work.', 'Your pace is a real pace.', 'A messy start is still a start.', 'You have survived every hard day so far.', 'Somebody is glad you exist, and today it can be you.', 'Bloom late. Bloom anyway.', 'Drink some water, then conquer the kingdom.', 'The moon is loved in every phase. So are you.', 'Done gently still counts as done.', 'You can be proud and still be learning.', 'Let it be easy, just this once.', 'One good hour can turn a whole day around.', 'Be the friend to yourself that you are to everyone else.', 'Little joys are not little.', 'Nothing about you needs to be rushed.', 'Even the sea takes a breath between waves.', 'You are further along than yesterday’s you ever dreamed.', 'Some days, getting up is the brave thing.', 'Make a wish, then make a tiny plan.', 'You do not have to be perfect to be wonderful.', 'Leave room for a nice surprise.', 'Your softness is not a weakness.', 'Every expert once had no idea what they were doing.', 'Try it badly. Then try it again.', 'The dream is allowed to be big and the step is allowed to be small.', 'You are the main character. Romanticise the tea.', 'What you water will grow.', 'A slow morning is not a wasted one.', 'Look how much you carry. Now put one thing down.', 'Courage often looks like sending the email.', 'There is still so much good you have not met yet.', 'Dance first. Think about it later.', 'You can change your mind and still be on your way.', 'Stars do not apologise for taking up the sky.', 'Take the pretty route.', 'You have time. Not endless, but enough.', 'Laugh at least once before lunch.', 'The version of you that you are becoming says thank you.', 'It is fine to want more and love what you have.', 'Be curious. It is lighter than being worried.', 'A closed door is also a wall to hang something lovely on.', 'You were never behind. There is no race.', 'Do it for the you who will read this next year.', 'Wear the nice thing. Today is an occasion.', 'Tiny progress, big applause.', 'You are someone’s favourite memory.', 'Trust the seed, even when all you see is soil.', 'Say the kind thing out loud.', 'There is magic in finishing one small thing.', 'If it is heavy, take it in two trips.', 'You make rooms warmer than you know.', 'The sky starts over every morning. So can you.', 'Not every thought deserves a chair at your table.', 'Celebrate the boring wins. They built all of this.', 'Hope is a habit too.', 'You are doing better than your worries say.', 'Today is a blank page, and you have such good handwriting.'];
+const quotePool = () => [...QUOTES, ...S.quotes];
+// Each quote is shown once before any comes round again.
+function nextQuote() {
+  const all = quotePool(); let left = all.filter(q => !S.qseen.includes(q)); if (!left.length) { S.qseen = S.qseen.slice(-1); left = all.filter(q => !S.qseen.includes(q)); }
+  ui.quote = left[Math.floor(Math.random() * left.length)] || all[0]; S.qseen = [...S.qseen.filter(q => all.includes(q)), ui.quote]; save(); return ui.quote;
+}
+function quoteBar() {
+  const q = ui.quote || nextQuote(); return h('section', { class: 'quotebar' }, s('svg', { viewBox: '0 0 40 40', 'aria-hidden': 'true' }, s('path', { d: STAR4(20, 20, 18) })), h('p', { id: 'quote', 'aria-live': 'polite' }, q),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'q-next', onclick: e => { sparkle(e, 8); nextQuote(); render(); if (lively()) $('#quote')?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' }); } }, 'Another'), iconBtn('edit', 'Your own quotes', quotesDialog, { id: 'q-edit' })));
+}
+function quotesDialog() {
+  let t = S.quotes.join('\n'); dialog('Your own quotes', close => h('form', { onsubmit: e => { e.preventDefault(); close(); const l = [...new Set(t.split('\n').map(x => x.trim().slice(0, 240)).filter(Boolean))].slice(0, 500); commit(() => { const fresh = l.find(x => !S.quotes.includes(x)); S.quotes = l; if (fresh) { ui.quote = fresh; S.qseen = [...S.qseen.filter(x => x !== fresh), fresh]; } else if (!quotePool().includes(ui.quote)) ui.quote = null; }); } },
+    h('label', { class: 'field' }, h('span', {}, 'One on each line. They join the ones already in the planner.'), h('textarea', { id: 'q-own', rows: 9, value: t, placeholder: 'Words that always lift you', oninput: e => t = e.target.value })), h('div', { class: 'row end' }, h('button', { class: 'main', id: 'q-save' }, 'Save'))), 'wide'); $('#q-own').focus();
+}

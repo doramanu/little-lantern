@@ -9,6 +9,7 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 ## Make it yours
 
 - **Studio:** the pencil on a section changes its name and contents. "Add a section" makes a new one.
+- **Quotes:** a new one greets you each time the planner opens. The pencil beside it adds your own.
 - **Memory jars:** the pencil renames jars or adds more.
 - **Settings:** choose a theme, set daily aims and hide anything you do not use.
 

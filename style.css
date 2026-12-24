@@ -382,3 +382,8 @@ html[data-dark]{background:#200c26}[data-dark] #bg{filter:brightness(.72) sepia(
 .jspread .field>span{color:#7f4b50}[data-theme=cafe] .jspread :is(.field>span,.mini){color:#4d453a}[data-theme=cafe] .jspread .snapadd{border-color:#8d8373}[data-theme=cafe] .fly>:is(p,.pmove){color:#f5eee1}
 [data-theme=cafe] :is(.slip,.snap,.pin){background:#f6f0e4;color:#231f1a}[data-theme=cafe] .slip small{color:#675d50}
 .sleepcard .between{flex-wrap:nowrap}.sleepcard .between .hint{text-align:center}
+/* quote */
+.quotebar{display:flex;align-items:center;gap:16px;margin:0 0 14px;padding:10px 12px 10px 20px;border-radius:24px;background:var(--card);border:1px solid var(--line)}.quotebar>svg{width:30px;flex:none;fill:var(--gold);animation:sway 5s ease-in-out infinite;--s:8;transform-origin:50% 50%}.quotebar p{flex:1;font:29px/1.12 var(--display);overflow-wrap:anywhere;text-wrap:balance}.quotebar .row{flex-wrap:nowrap}
+[data-theme=cafe] .quotebar{border-radius:10px}@media(max-width:640px){.quotebar{flex-wrap:wrap;gap:8px 12px;padding:14px 16px}.quotebar p{flex:1 1 70%;font-size:26px}.quotebar .row{margin-left:auto}}
+.oquote{font-size:27px}.owish+.oquote{margin-top:4px}@media(max-width:640px){.oquote{font-size:21px}}
+@media(max-height:780px){.opening{padding-top:1vh}.opening h2{font-size:34px;line-height:1}.opening .ohi{font-size:15px}.owish{font-size:17px}.oquote{font-size:22px}.owheel{width:min(94vw,calc(100dvh - 290px))!important}.opening .large{min-height:44px;margin-top:4px}}
