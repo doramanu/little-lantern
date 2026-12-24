@@ -44,7 +44,8 @@ const add = (k, n) => { const d = date(k); return key(new Date(d.getFullYear(), 
 const today = () => key(new Date());
 const dow = k => (date(k).getDay() + 6) % 7;                    // Monday = 0
 const monday = k => add(k, -dow(k));
-const fmt = (k, o) => date(k).toLocaleDateString('en', o);
+const FMTS = new Map();
+const fmt = (k, o) => { const q = o ? JSON.stringify(o) : ''; let f = FMTS.get(q); if (!f) FMTS.set(q, f = new Intl.DateTimeFormat('en', o)); return f.format(date(k)); };
 const longDate = k => fmt(k, { weekday: 'long', month: 'long', day: 'numeric' });
 const mins = t => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
 const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -79,7 +80,7 @@ function normalise(o) {
   }
   const t = o.timer || {};
   return {
-    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
+    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
     targets: { water: num(T.water, 0, 40, 8), sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null })),
@@ -102,17 +103,36 @@ function load() {
 const isBig = () => { try { return !!localStorage.getItem(BIG); } catch (_) { return false; } };
 // Reads the small store first. The large one takes over once years of entries no longer fit in it.
 async function loadAll() {
-  const big = isBig(); loadWarning = ''; S = load(); if (!big && !wasEmpty) return;
-  try { const j = await Vault.get(); if (j) { S = normalise(JSON.parse(j)); loadWarning = ''; } }
-  catch (_) { if (big) { locked = true; loadWarning = 'Your planner could not be opened just now, so nothing is being changed. Close it and open it again.'; } }
+  const big = isBig(), was = edits; let late = false; loadWarning = ''; let n = load(), got = !wasEmpty && !big;
+  if (!got) try { const j = await Vault.get(); if (j) { const o = JSON.parse(j); late = big && addTail(o); n = normalise(o); loadWarning = ''; got = true; } else if (!big) got = !loadWarning; }
+  catch (_) { if (big && !S) { locked = true; loadWarning = 'Your planner could not be opened just now, so nothing is being changed. Close it and open it again.'; } }
+  if (!S) S = n; else if (!got) loadWarning = ''; else if (edits !== was) { unsaved = true; writeNow(); } else adopt(S, n);
+  if (late && !locked) { unsaved = true; writeNow(); }
 }
+// Another window changed something: takes it in without swapping the objects an open pop-up is still editing.
+function adopt(old, now) {
+  const box = v => v && typeof v === 'object';
+  if (Array.isArray(old) && Array.isArray(now)) { const had = new Map(old.filter(x => box(x) && x.id).map(x => [x.id, x])); old.splice(0, old.length); for (const x of now) { const o = box(x) && had.get(x.id); if (o) { had.delete(x.id); old.push(adopt(o, x)); } else old.push(x); } return old; }
+  if (!box(old) || !box(now) || Array.isArray(old) !== Array.isArray(now)) return now;
+  for (const k of Object.keys(old)) if (!(k in now)) delete old[k];
+  for (const k of Object.keys(now)) old[k] = adopt(old[k], now[k]); return old;
+}
+// Small planners are written at once. Once writing takes noticeable time, it waits for a short pause in typing.
+let unsaved = false, since = 0, saveT, cost = 0, edits = 0;
 function save() {
-  if (locked) return; const j = JSON.stringify(S);
-  try { localStorage.setItem(KEY, j); if (isBig()) localStorage.removeItem(BIG); saveFailed = false; toVault(j, false); }
-  catch (e) { toVault(j, true); }
+  if (locked) return; edits++; unsaved = true; if (cost < 12) return writeNow();
+  clearTimeout(saveT); since ||= Date.now(); saveT = setTimeout(writeNow, clamp(since + 3000 - Date.now(), 0, 500));
 }
+function writeNow() {
+  clearTimeout(saveT); if (!unsaved || locked) return; unsaved = false; since = 0; const t0 = performance.now(), j = JSON.stringify(S), big = isBig();
+  if (big && j.length > 5e6) toVault(j, true);
+  else try { localStorage.setItem(KEY, j); if (big) localStorage.removeItem(BIG); saveFailed = false; toVault(j, false); }
+  catch (e) { toVault(j, true); }
+  cost = performance.now() - t0;
+}
+addEventListener('blur', () => writeNow());
 const cannotSave = () => { if (!saveFailed) toast('Your changes are not being saved. This browser is blocking or out of storage. Download a backup in Settings.', null, 12000); saveFailed = true; };
-const day = k => S.days[k] ||= { habits: {} };
+const day = k => { touched.add(k); return S.days[k] ||= { habits: {} }; };
 const peek = k => S.days[k] || { habits: {} };
 
 /* ---------- rules ---------- */
@@ -200,6 +220,7 @@ function applyTheme() {
   Scene.set(S.theme, S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function render() {
+  if (ui.locked) return;
   const a = document.activeElement, id = a && a !== document.body && a.id, text = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
   const views = { today: viewToday, week: weekPage, care: viewCare, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, studio: viewStudio, settings: viewSettings };
@@ -316,7 +337,7 @@ function taskDialog(t, isNew) {
     f.text = f.text.trim(); if (!f.date) { f.time = null; f.top = false; }
     if (f.top && S.tasks.filter(x => x.top && x.date === f.date && x.id !== f.id).length >= 3) { f.top = false; toast('That day already has three top tasks, so this one joined the list.'); }
     const msgKept = f.top === t.top; const was = t.done; close();
-    (msgKept ? commit : fn => { fn(); save(); render(); })(() => { const done = f.done; Object.assign(t, f, { done: was }); if (done !== was) setTaskDone(t, done); if (isNew) S.tasks.push(t); });
+    (msgKept ? commit : fn => { fn(); save(); render(); })(() => { const done = f.done; Object.assign(t, f, { done: was }); if (done !== was) setTaskDone(t, done); if (!S.tasks.includes(t)) S.tasks.push(t); });
   } },
     field('Task', h('input', { id: 't-text', value: f.text, maxlength: 400, required: true, autocomplete: 'off', oninput: e => f.text = e.target.value })),
     h('div', { class: 'grid2' }, field('Day (empty means any day)', h('input', { id: 't-date', type: 'date', value: f.date || '', onchange: e => { f.date = e.target.value || null; draw(); } })),
@@ -426,7 +447,7 @@ function wheel() {
 }
 function goalDialog(g, isNew) {
   const f = { name: g.name, area: g.area, why: g.why, year: g.year, done: g.done };
-  dialog(isNew ? 'New goal' : 'Edit goal', close => h('form', { onsubmit: e => { e.preventDefault(); if (!f.name.trim()) return $('#g-name').focus(); f.name = f.name.trim(); close(); commit(() => { Object.assign(g, f); if (isNew) S.goals.push(g); }); } },
+  dialog(isNew ? 'New goal' : 'Edit goal', close => h('form', { onsubmit: e => { e.preventDefault(); if (!f.name.trim()) return $('#g-name').focus(); f.name = f.name.trim(); close(); commit(() => { Object.assign(g, f); if (!S.goals.includes(g)) S.goals.push(g); }); } },
     field('Goal', h('input', { id: 'g-name', value: f.name, maxlength: 160, required: true, autocomplete: 'off', oninput: e => f.name = e.target.value })),
     h('div', { class: 'grid2' }, field('Part of life', h('select', { onchange: e => f.area = e.target.value }, AREAS.map(a => h('option', { selected: a === f.area }, a)))), field('Year', h('input', { type: 'number', min: 2000, max: 2200, required: true, value: f.year, oninput: e => f.year = +e.target.value }))),
     field('Why it matters', h('textarea', { rows: 2, maxlength: 400, value: f.why, oninput: e => f.why = e.target.value })),
@@ -508,13 +529,12 @@ function viewYear() {
 const themePick = (cur, pick) => h('div', { class: 'themes', role: 'group', 'aria-label': 'Theme' }, Object.entries(THEMES).map(([k, n]) => h('button', { type: 'button', id: 'th-' + k, class: 'th-' + k, 'aria-pressed': String(k === cur), onclick: () => pick(k) }, h('canvas', { width: 288, height: 180, 'data-world': k, 'aria-hidden': 'true' }), n)));
 function sendFile(parts, type, name) { const a = h('a', { href: URL.createObjectURL(new Blob(parts, { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 async function backup() {
-  S.lastBackup = today(); const j = JSON.stringify(S), P = Object.entries(await picsOut());
-  sendFile([j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'], 'application/json', `dear-${goalYear()}-backup-${today()}.json`);
-  save(); render(); toast('Backup sent to your Downloads folder' + (P.length ? `, with ${plural(P.length, 'picture')}.` : '.'));
+  S.lastBackup = today(); const { n, parts } = await backupParts(); sendFile(parts, 'application/json', `dear-${goalYear()}-backup-${today()}.json`);
+  save(); render(); toast('Backup sent to your Downloads folder' + (n ? `, with ${plural(n, 'picture')}.` : '.'));
 }
 function restore(file) {
   file.text().then(t => { const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.tasks)) throw 0; const n = normalise(o);
-    confirmDialog('Restore this backup?', `It holds ${plural(n.tasks.length, 'task')}, ${plural(n.goals.length, 'goal')} and ${plural(Object.keys(n.days).length, 'recorded day')}. It replaces everything in the planner now.`, 'Restore backup', async () => { let lost = false; try { await picsIn(o.pictures); } catch (_) { lost = true; } const snap = JSON.stringify(S); locked = false; S = n; S.started = true; ui.quiz = {}; save(); applyTheme(); render(); toast(lost ? 'Backup restored, but its pictures could not be kept.' : 'Backup restored.', ['Undo', () => { S = normalise(JSON.parse(snap)); save(); applyTheme(); render(); }], 15000); });
+    confirmDialog('Restore this backup?', `It holds ${plural(n.tasks.length, 'task')}, ${plural(n.goals.length, 'goal')} and ${plural(Object.keys(n.days).length, 'recorded day')}. It replaces everything in the planner now.`, 'Restore backup', async () => { let lost = false; try { await picsIn(o.pictures); } catch (_) { lost = true; } const snap = JSON.stringify(S), L = S.lock; locked = false; S = n; S.lock = L; S.started = true; ui.quiz = {}; save(); applyTheme(); render(); toast(lost ? 'Backup restored, but its pictures could not be kept.' : 'Backup restored.', ['Undo', () => { S = normalise(JSON.parse(snap)); save(); applyTheme(); render(); }], 15000); });
   }).catch(() => toast('That file is not a planner backup. Choose the backup you downloaded from Settings, ending in .json.'));
 }
 let installEvt; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ui.view === 'settings') render(); });
@@ -526,10 +546,9 @@ function viewSettings() {
     card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, num('water', 'Water, glasses', 40), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))),
     card('What to show', { class: 'span showc' }, h('p', { class: 'hint' }, 'Hiding something keeps what you saved in it.'), h('div', { class: 'toggles' }, Object.entries(EXTRAS).map(([k, n]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'sh-' + k, checked: shown(k), onchange: e => { const v = e.target.checked; commit(() => S.show[k] = v); pop('sh-' + k); } }), h('span', {}, n))))),
     palPick(), calendarCard(),
-    card('Backup', {}, h('p', {}, 'Your planner lives only in this browser on this device. Clearing browsing data erases it, so keep a backup. It holds your journal and pictures too.'), h('p', { class: 'hint' }, S.lastBackup ? 'Last backup: ' + fmt(S.lastBackup, { month: 'long', day: 'numeric', year: 'numeric' }) : 'No backup yet'),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'bk', onclick: backup }, 'Download backup'), h('button', { type: 'button', class: 'quiet', onclick: () => $('#file').click() }, 'Restore backup')), h('input', { type: 'file', id: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Backup file', onchange: e => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; } })),
+    backupCard(), lockCard(),
     installEvt && card('Install', {}, h('p', {}, 'Give the planner its own icon and window.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => { installEvt.prompt(); installEvt = null; } }, 'Install app'))),
-    card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything'))))];
+    card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); folder = null; Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); localStorage.removeItem(TAIL); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything'))))];
 }
 
 /* ---------- first visit ---------- */
@@ -546,13 +565,13 @@ function welcome() {
 
 /* ---------- begin ---------- */
 (async () => {
-await loadAll();
-Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); render();
+await loadAll(); await loadFolder();
+Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); const shut = !!S.lock && !locked; if (shut) lockNow(() => { if (S.intro) opening(); }); render();
 if (loadWarning) toast(loadWarning, null, 20000);
-if (locked); else if (!S.started) welcome(); else if (S.intro) opening();
+if (locked || shut); else if (!S.started) welcome(); else if (S.intro) opening();
 ticker = setInterval(tick, 250); tick(); ui.enter = true; render();
 setInterval(() => { const n = today(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''); if (n !== ui.seen) { ui.quote = null; if (ui.day === ui.seen) ui.day = n; if (ui.week === monday(ui.seen)) ui.week = monday(n); ui.seen = n; if (!dragging) render(); } else if (!typing && !dragging && !$('dialog') && ['today', 'week', 'care', 'nook'].includes(ui.view) && !ui.breath) render(); }, 60000);
-addEventListener('storage', e => { if ((e.key === KEY || e.key === BIG) && e.newValue) loadAll().then(() => { applyTheme(); if (!dragging) render(); }); });   // another window changed it
+addEventListener('storage', e => { if ((e.key === KEY || e.key === BIG || e.key === TAIL) && e.newValue) loadAll().then(() => { hideUndo(); applyTheme(); if (!dragging) render(); }); });   // another window changed it
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyTheme);
 navigator.storage?.persist?.().catch(() => { });
 setTimeout(() => sweepPics().catch(() => { }), 4000);

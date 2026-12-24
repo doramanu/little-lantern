@@ -15,4 +15,4 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 
 ## Your entries
 
-Everything you write stays in your own browser and is never sent anywhere. Clearing the browser's data erases it, so download a backup in Settings now and then. Never upload a backup file here: it holds your whole journal.
+Everything you write stays in your own browser and is never sent anywhere. Clearing the browser's data erases it, so the planner saves a backup every week, to your Downloads or a folder you choose in Settings. You can also set a PIN there. It keeps curious eyes out, but it does not encrypt what is stored. Never upload a backup file here: it holds your whole journal.

@@ -1,0 +1,98 @@
+'use strict';
+/* Looking after what you write: automatic backups and the PIN screen. Loaded before app.js; it only defines things. */
+
+function keepSaved(o, { str }) {
+  const L = o.lock || {}, hex = v => typeof v === 'string' && /^[0-9a-f]{32,64}$/.test(v), ok = hex(L.salt) && hex(L.pin) && hex(L.spare);
+  return { auto: ['week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
+}
+
+/* ---------- automatic backups ---------- */
+let folder = null, backing = false;
+const loadFolder = () => Vault.run('readonly', o => o.get('folder')).then(f => { folder = f || null; }).catch(() => { });
+async function backupParts() {
+  const { lock, ...rest } = S, j = JSON.stringify(rest), P = Object.entries(await picsOut());   // the PIN stays out of backup files
+  return { n: P.length, parts: [j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'] };
+}
+const backupDue = () => S.started && !locked && S.auto !== 'off' && Object.keys(S.days).length > 2 && (!S.lastBackup || between(S.lastBackup, today()) >= (S.auto === 'week' ? 7 : 30));
+const AUTO = /^dear-\d{4}-auto-\d{4}-\d\d-\d\d\.json$/;
+async function toFolder(parts, name) {
+  if (!folder) return false;
+  try {
+    if (await folder.queryPermission({ mode: 'readwrite' }) !== 'granted' && await folder.requestPermission({ mode: 'readwrite' }) !== 'granted') return false;
+    const p = await parts, f = await folder.getFileHandle(name, { create: true }), w = await f.createWritable(); await w.write(new Blob(p.parts)); await w.close();
+    if (!(await f.getFile()).size) return false;
+    // Keeps the newest eight automatic files and leaves everything else in the folder alone.
+    try { const old = []; for await (const n of folder.keys()) if (AUTO.test(n)) old.push(n); old.sort((a, b) => a.slice(-15) < b.slice(-15) ? 1 : -1); for (const n of old.slice(8)) await folder.removeEntry(n); } catch (_) { }
+    return true;
+  } catch (_) { return false; }
+}
+async function autoBackup() {
+  if (backing) return; backing = true;
+  try {
+    const name = `dear-${goalYear()}-auto-${today()}.json`, had = !!folder, parts = backupParts(), ok = await toFolder(parts, name);
+    if (!ok) sendFile((await parts).parts, 'application/json', name);
+    S.lastBackup = today(); save(); if (ui.view === 'settings') render();
+    toast(ok ? `Backup saved to your ${folder.name} folder.` : had ? 'Your backup folder was not available, so this backup went to Downloads.' : 'Your planner was backed up to your Downloads folder.', ['Change', () => { go('settings'); $('.bkc')?.scrollIntoView({ block: 'center' }); }], 9000);
+  } catch (_) { toast('The automatic backup did not work. Download one in Settings.', null, 12000); }
+  backing = false;
+}
+// Waits for a click, because browsers only allow saving to a folder just after one.
+addEventListener('click', e => { if (e.isTrusted && typeof S === 'object' && S && !ui.locked && !$('dialog') && backupDue() && !e.target.closest?.('.bkc,a')) autoBackup(); });
+async function pickFolder() {
+  let f; try { f = await showDirectoryPicker({ id: 'dear-backups', mode: 'readwrite', startIn: 'documents' }); } catch (e) { if (e.name !== 'AbortError') toast('This browser did not allow that folder. Choose a different one, or keep using Downloads.'); return; }
+  folder = f; const ok = await toFolder(backupParts(), `dear-${goalYear()}-auto-${today()}.json`);
+  if (!ok) { folder = null; return toast('Nothing could be saved in that folder. Choose a different one.'); }
+  S.lastBackup = today(); let kept = true; try { await Vault.run('readwrite', o => o.put(f, 'folder')); } catch (_) { kept = false; }
+  save(); render(); toast(kept ? `First backup saved in ${f.name}.` : `Backup saved in ${f.name}, but this browser cannot remember the folder. Later ones will go to Downloads.`, null, 10000);
+}
+function backupCard() {
+  return card('Backup', { class: 'bkc' }, h('p', {}, 'Your planner lives only in this browser on this device. Clearing browsing data erases it, so keep a backup. It holds your journal and pictures, and anyone with the file can read them.'),
+    h('p', { class: 'hint' }, S.lastBackup ? 'Last backup: ' + fmt(S.lastBackup, { month: 'long', day: 'numeric', year: 'numeric' }) : 'No backup yet'),
+    h('div', { class: 'field' }, h('span', {}, 'Back up by itself'), choice('auto', [['week', 'Every week'], ['month', 'Every month'], ['off', 'Never']], S.auto, v => commit(() => S.auto = v), 'Back up by itself')),
+    S.auto !== 'off' && h('p', { class: 'hint' }, folder ? `Saved in your ${folder.name} folder, keeping the newest eight.` : 'Saved in your Downloads folder.' + (window.showDirectoryPicker ? ' A folder that syncs, such as OneDrive, also protects you if this device is lost.' : '')),
+    S.auto !== 'off' && window.showDirectoryPicker && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'bk-f', onclick: pickFolder }, folder ? 'Change folder' : 'Choose a folder'), folder && h('button', { type: 'button', class: 'mini', onclick: () => { folder = null; Vault.run('readwrite', o => o.delete('folder')).catch(() => { }); render(); } }, 'Use Downloads')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'bk', onclick: backup }, 'Download backup'), h('button', { type: 'button', class: 'quiet', onclick: () => $('#file').click() }, 'Restore backup')), h('input', { type: 'file', id: 'file', accept: '.json,application/json', hidden: true, 'aria-label': 'Backup file', onchange: e => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; } }));
+}
+
+/* ---------- PIN screen: keeps curious eyes out, but does not scramble what is stored ---------- */
+const hexOf = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function pinHash(text, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+  return hexOf(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 200000 }, k, 256));
+}
+const tidyCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const spareCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + a[x % a.length]).join(''); };
+let lastTouch = Date.now(), wrong = 0, waitTill = 0;
+for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true, capture: true });
+setInterval(() => { if (typeof S === 'object' && S?.lock?.away && !ui.locked && Date.now() - lastTouch > S.lock.away * 60000) lockNow(); }, 5000);
+function lockNow(then) {
+  if (!S.lock || ui.locked) return; ui.locked = true; $('#main').replaceChildren(); $('#nav').replaceChildren(); $('#toast').replaceChildren(); document.body.classList.add('locked');
+  let dlg, val = '', busy = false, spare = false, note = '';
+  const open = () => { ui.locked = false; wrong = 0; lastTouch = Date.now(); document.body.classList.remove('locked'); dlg.close(); dlg.remove(); render(); then?.(); };
+  const tell = t => { note = t; $('#lk-n').textContent = t; };
+  const attempt = async () => {
+    if (busy) return; if (!S.lock) return open(); if (Date.now() < waitTill) return tell(`Too many tries. Wait ${Math.ceil((waitTill - Date.now()) / 1000)} seconds.`); const v = spare ? tidyCode(val) : val; if (!v) return; busy = true; let ok = false;
+    try { ok = await pinHash(v, S.lock.salt) === (spare ? S.lock.spare : S.lock.pin); } catch (_) { }
+    busy = false; if (ok) { if (spare) { S.lock = null; save(); } const was = spare; open(); if (was) toast('Your PIN has been removed. You can set a new one in Settings.', null, 10000); return; }
+    val = ''; $('#lk').value = ''; $('#lk').focus(); if (++wrong % 5 === 0) waitTill = Date.now() + 30000;
+    tell(wrong % 5 === 0 ? 'Too many tries. Wait 30 seconds.' : spare ? 'That is not the rescue code.' : 'That is not the PIN.' + (wrong > 1 && S.lock.hint ? ` Your hint: ${S.lock.hint}` : ''));
+    if (lively()) $('.lockbox')?.animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'none' }], { duration: 260 });
+  };
+  const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, s('svg', { viewBox: '-30 -30 60 60', class: 'lockmoon', 'aria-hidden': 'true' }, s('path', { d: 'M8-24A25 25 0 1 0 24 9A20 20 0 0 1 8-24Z' }), s('path', { d: STAR4(13, -9, 8), class: 'tw' })), h('h2', {}, planner()),
+    h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare ? 'text' : 'numeric', maxlength: spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
+    h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'))); };
+  dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked' }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();
+}
+function pinDialog() {
+  let a = '', b = '', hint = '', away = S.lock?.away ?? 15;
+  dialog(S.lock ? 'Change your PIN' : 'Set a PIN', close => h('form', { onsubmit: async e => {
+    e.preventDefault(); if (!/^\d{4,12}$/.test(a)) { toast('Use 4 to 12 numbers.'); return $('#pn-a').focus(); } if (a !== b) { toast('The two PINs do not match.'); return $('#pn-b').focus(); }
+    const code = spareCode(), salt = hexOf(crypto.getRandomValues(new Uint8Array(16))); let L; try { L = { salt, pin: await pinHash(a, salt), spare: await pinHash(tidyCode(code), salt), hint: hint.trim(), away }; } catch (_) { return toast('This browser cannot set a PIN.'); }
+    close(); $('#toast').replaceChildren(); const d = dialog('Keep this rescue code', done => [h('p', {}, 'If you forget your PIN, this code opens the planner. Write it down somewhere outside the planner. It is shown only once.'), h('p', { class: 'rescue', id: 'pn-code' }, code), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: () => done() }, 'Cancel'), h('button', { type: 'button', class: 'main', id: 'pn-ok', onclick: () => { done(); commit(() => S.lock = L); toast('Your PIN is on. It asks each time the planner opens.'); } }, 'I wrote it down'))]); d.dataset.stay = '1';
+  } }, h('p', {}, 'This keeps other people who use this device from reading your planner. It does not scramble the saved data, so someone skilled could still get to it.'),
+    h('div', { class: 'grid2' }, field('PIN, 4 to 12 numbers', h('input', { id: 'pn-a', type: 'password', inputmode: 'numeric', maxlength: 12, autocomplete: 'new-password', oninput: e => a = e.target.value })), field('The same PIN again', h('input', { id: 'pn-b', type: 'password', inputmode: 'numeric', maxlength: 12, autocomplete: 'new-password', oninput: e => b = e.target.value }))),
+    field('A hint only you understand (optional)', h('input', { maxlength: 80, autocomplete: 'off', oninput: e => hint = e.target.value })), field('Lock again when left alone', h('select', { onchange: e => away = +e.target.value }, [[5, 'After 5 minutes'], [15, 'After 15 minutes'], [60, 'After an hour'], [0, 'Only when it opens']].map(([v, n]) => h('option', { value: v, selected: v === away }, n)))),
+    h('div', { class: 'row end' }, h('button', { class: 'main' }, 'Continue'))));
+  $('#pn-a').focus();
+}
+const lockCard = () => card('Privacy', {}, h('p', {}, S.lock ? 'A PIN is asked for when the planner opens.' : 'Anyone who uses this device can open your planner. A PIN keeps curious eyes out.'), h('div', { class: 'row' }, S.lock && h('button', { type: 'button', class: 'main', id: 'lk-now', onclick: () => lockNow() }, 'Lock now'), h('button', { type: 'button', class: S.lock ? 'mini' : 'main', id: 'lk-set', onclick: pinDialog }, S.lock ? 'Change PIN' : 'Set a PIN'), S.lock && h('button', { type: 'button', class: 'quiet', id: 'lk-off', onclick: () => undoable('PIN removed.', () => S.lock = null) }, 'Remove PIN')));
