@@ -10,8 +10,8 @@ function keepSaved(o, { str }) {
 let folder = null, backing = false;
 const loadFolder = () => Vault.run('readonly', o => o.get('folder')).then(f => { folder = f || null; }).catch(() => { });
 async function backupParts() {
-  const { lock, ...rest } = S, j = JSON.stringify(rest), P = Object.entries(await picsOut());   // the PIN stays out of backup files
-  return { n: P.length, parts: [j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'] };
+  const { lock, ...rest } = S, j = JSON.stringify(rest), P = Object.entries(await picsOut()), B = Object.entries(await boardsOut()), rows = l => l.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]);   // the PIN stays out of backup files
+  return { n: P.length, parts: [j.slice(0, -1), ',"pictures":{', ...rows(P), '},"drawings":{', ...rows(B), '}}'] };
 }
 const backupDue = () => S.started && !locked && S.auto !== 'off' && Object.keys(S.days).length > 2 && (!S.lastBackup || between(S.lastBackup, today()) >= (S.auto === 'week' ? 7 : 30));
 const AUTO = /^(little-lantern|dear-\d{4})-auto-\d{4}-\d\d-\d\d\.json$/;

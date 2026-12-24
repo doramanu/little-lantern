@@ -17,6 +17,10 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Search:** press the magnifier, / or Ctrl K. On a phone it is under More.
 - **Late nights:** until 4 am you are still on the day before. Change that hour in Settings.
 - **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
+- **Dream map:** "New board" opens an endless page for free-hand drawing, mirror patterns, shapes, notes and arrows. "Draw on this map" starts from your map.
+- **Watchlist:** choose the categories you watch, or add your own. Only those appear.
+- **Tab:** as you type, a pale ending appears when the planner knows it. Tab fills it in.
+- **Covers and Spotify:** both are off until you switch them on, because they use the internet.
 - **Month:** press Month on the Week page for a word, three things to do and a look back.
 - **Settings:** choose which theme each month brings, or keep one all year, set daily aims and hide anything you do not use.
 

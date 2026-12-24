@@ -526,7 +526,9 @@ const Scene = (() => {
     if (motion) drawAmbient(amb.getContext('2d'), dt, now / 1000);
     if (sparks.length || dirty) { drawSparks(fx.getContext('2d'), dt); dirty = sparks.length > 0; }
   }
-  function start() { const want = motion && !document.hidden; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } if (!want) running = false; }
+  let still = false;   // rests while something covers the whole page
+  const rest = v => { still = v; start(); };
+  function start() { const want = motion && !document.hidden && !still; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } if (!want) running = false; }
   const PAINT = { noel, bubble, sakura, lagoon, frost, ember, celestial, cafe, rose: garden, forest, book: world, garden: world, coast: world, alpine: world, paper: world, ink: world, dear: world };
   // Depth: the picture leans a little toward the pointer.
   let px = 0, py = 0, sx = 0, sy = 0, lastTrail = [0, 0];
@@ -547,7 +549,7 @@ const Scene = (() => {
   return {
     init(a, b, c) { bg = a; amb = b; fx = c; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (Math.abs(innerWidth - W) > 1 || Math.abs(innerHeight - H) > 120) paint(); }, 160); }); document.addEventListener('visibilitychange', start);
       addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; if (!motion || e.pointerType === 'touch' || Math.hypot(e.clientX - lastTrail[0], e.clientY - lastTrail[1]) < 46) return; lastTrail = [e.clientX, e.clientY]; const L = LOOK[theme].burst; sparks.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 26, vy: 16 + Math.random() * 18, r: 5 + Math.random() * 6, ttl: .9, life: 1, col: L[Math.floor(Math.random() * 3)] }); }, { passive: true }); },
-    thumb,
+    thumb, rest,
     set(t, m) { const re = t !== theme || !W; theme = LOOK[t] ? t : 'noel'; motion = m; if (!m && bg) bg.style.transform = amb.style.transform = ''; if (re) paint(); start(); },
     burst(x, y, n = 12) {
       if (!motion) return; const L = LOOK[theme].burst;
