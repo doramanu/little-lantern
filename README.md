@@ -12,6 +12,9 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Quotes:** a new one greets you each time the planner opens. The pencil beside it adds your own.
 - **Memory jars:** the pencil renames jars or adds more.
 - **Water:** "Sizes" on the water card sets your own glass and bottles. It adds up your litres for the day.
+- **Today:** a morning, day or evening view, chosen by the clock. Tap to change it.
+- **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
+- **Month:** press Month on the Week page for a word, three things to do and a look back.
 - **Settings:** choose a theme, set daily aims and hide anything you do not use.
 
 ## Your entries

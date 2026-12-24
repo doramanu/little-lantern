@@ -279,7 +279,7 @@ function moneyCard() {
     it.length > 0 && h('ul', { class: 'list mlist', 'data-keep': 'money' }, it.map(x => h('li', { class: 'task' }, h('small', {}, fmt(x.date, { month: 'short', day: 'numeric' })), h('span', { class: 'tx', style: 'flex:1' }, x.note || { out: 'Spent', in: 'Came in', save: 'Saved' }[x.kind]), h('b', { class: 'k' + x.kind }, (x.kind === 'out' ? '−' : '+') + cash(x.amt)), iconBtn('x', 'Remove', () => undoable('Removed.', () => S.money.items = S.money.items.filter(y => y.id !== x.id)))))), h('div', { class: 'grid2 mset' }, field('Monthly limit', h('input', { type: 'number', id: 'mlim', min: 0, value: M.limit || '', placeholder: 'None', onchange: e => commit(() => S.money.limit = Math.max(0, +e.target.value || 0)) })), field('Currency', h('input', { id: 'mcur', maxlength: 4, value: M.cur, onchange: e => commit(() => S.money.cur = e.target.value.trim() || homeCurrency()) }))));
 }
 function viewNook() {
-  const o = f => shown(f), cols = [[o('tree') && treeCard(), o('songs') && songCard(), o('counts') && countCard()], [o('breathe') && breatheCard(), o('sketch') && sketchCard()], [o('money') && moneyCard(), o('notes') && noteCard(), o('trophies') && trophyCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const o = f => shown(f), cols = [[o('tree') && treeCard(), o('songs') && songCard()], [o('breathe') && breatheCard(), o('sketch') && sketchCard()], [o('trophies') && trophyCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Nook')), o('library') && libraryCard(), o('watch') && watchCard(), cols.length > 0 && h('div', { class: 'cols care nookc', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c)))].filter(Boolean);
 }
 

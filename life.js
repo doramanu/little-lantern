@@ -154,7 +154,8 @@ function weekHabit() {
 function glance() {
   if (ui.day !== today()) return null; const out = [], d = peek(today()).supps || {}, left = S.supps.filter(x => !d[x.id]).length, q = S.quits.map(x => [between(x.since, today()), x.name]).sort((a, b) => b[0] - a[0])[0];
   if (shown('thanks') && !Object.keys(peek(today()).thanks || {}).length) out.push(['A thank-you', 'to start the day']); if (shown('supps') && left) out.push([plural(left, 'supplement'), 'still to take']); if (shown('quits') && q && q[0] > 0) out.push([plural(q[0], 'day') + ' free', q[1]]);
-  const ny = today().slice(5) >= '11-01' && { date: `${+today().slice(0, 4) + 1}-01-01`, name: String(+today().slice(0, 4) + 1) }; for (const c of shown('counts') ? [nextCount()[0], ny] : []) if (c) { const n = between(today(), c.date); out.push([n ? plural(n, 'day') : 'Today', n ? 'until ' + c.name : c.name, 'nook']); }
+  const ny = today().slice(5) >= '11-01' && { date: `${+today().slice(0, 4) + 1}-01-01`, name: String(+today().slice(0, 4) + 1) }; for (const c of shown('counts') ? [nextCount()[0], ny] : []) if (c) { const n = between(today(), c.date); out.push([n ? plural(n, 'day') : 'Today', n ? 'until ' + c.name : c.name, 'home']); }
+  if (shown('steps')) { const u = unplanned(monday(today())).length; if (u) out.push([plural(u, 'goal'), 'waiting for a small step', 'week']); }
   if (needNote()) out.unshift(['One note', 'for your memory jars', '#jarnote']);
   const bk = backupChip(); if (bk) out.push(bk);
   return out.length ? h('div', { class: 'glance' }, out.map(([a, b, to]) => h('button', { type: 'button', onclick: () => { if (to?.[0] === '#') { const e = $(to); e?.scrollIntoView({ block: 'center', behavior: lively() ? 'smooth' : 'auto' }); return e?.focus({ preventScroll: true }); } go(to || 'care'); } }, h('b', {}, a), h('span', {}, b)))) : null;
@@ -162,7 +163,7 @@ function glance() {
 
 /* ---------- the Care page ---------- */
 function viewCare() {
-  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('shop') && shopCard(), on('supps') && suppCard()], [on('quits') && quitCard(), on('self') && selfCard(), on('medals') && medalCard()], [on('thanks') && thanksCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('supps') && suppCard()], [on('quits') && quitCard(), on('self') && selfCard(), on('medals') && medalCard()], [on('thanks') && thanksCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Care'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'cpd' }), h('strong', {}, longDate(k)), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'cnd' }), k !== today() && h('button', { type: 'button', class: 'mini', onclick: () => go('care') }, 'Today'))),
     cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => go('settings') }, 'Open Settings')))];
 }
