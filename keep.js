@@ -1,9 +1,10 @@
 'use strict';
 /* Looking after what you write: automatic backups and the PIN screen. Loaded before app.js; it only defines things. */
 
+const lockName = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v);
 function keepSaved(o, { str }) {
   const L = o.lock || {}, hex = v => typeof v === 'string' && /^[0-9a-f]{32,64}$/.test(v), ok = hex(L.salt) && hex(L.pin) && hex(L.spare);
-  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, sealAt: Number.isFinite(o.sealAt) ? o.sealAt : 0, drive: { on: o.drive?.on === true, who: str(o.drive?.who, 200), at: Number.isFinite(o.drive?.at) ? o.drive.at : 0, ...(typeof o.drive?.quiet === 'boolean' ? { quiet: o.drive.quiet } : {}) }, lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
+  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, sealAt: Number.isFinite(o.sealAt) ? o.sealAt : 0, drive: { on: o.drive?.on === true, who: str(o.drive?.who, 200), at: Number.isFinite(o.drive?.at) ? o.drive.at : 0, ...(typeof o.drive?.quiet === 'boolean' ? { quiet: o.drive.quiet } : {}) }, lock: lockName(L.v) ? { v: L.v, away: 15 } : ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
 }
 
 /* ---------- automatic backups ---------- */
@@ -53,7 +54,7 @@ function backupCard() {
     h('div', { class: 'field' }, h('span', {}, 'Back up by itself'), choice('auto', [['day', 'Every day'], ['week', 'Every week'], ['month', 'Every month'], ['off', 'Never']], S.auto, v => commit(() => S.auto = v), 'Back up by itself')),
     S.auto !== 'off' && h('p', { class: 'hint' }, folder ? `Saved in your ${folder.name} folder, keeping the newest eight.` : 'Saved in your Downloads folder.' + (window.showDirectoryPicker ? (S.auto === 'day' ? ' Choose a folder, or a new file lands in Downloads every day.' : ' A folder that syncs, such as OneDrive, also protects you if this device is lost.') : '')),
     S.auto !== 'off' && window.showDirectoryPicker && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'bk-f', onclick: pickFolder }, folder ? 'Change folder' : 'Choose a folder'), folder && h('button', { type: 'button', class: 'mini', onclick: () => { folder = null; Vault.run('readwrite', o => o.delete('folder')).catch(() => { }); render(); } }, 'Use Downloads')),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'bk', onclick: backup }, 'Download backup'), canSend && h('button', { type: 'button', class: 'mini', id: 'bk-send', onclick: sendBackup }, 'Send to…'), h('button', { type: 'button', class: 'quiet', onclick: () => $('#file').click() }, 'Restore backup')), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'bk-seal', onclick: sealDialog }, S.sealed ? 'Change backup password' : 'Lock my backups'), S.sealed && h('button', { type: 'button', class: 'quiet', id: 'bk-unseal', onclick: unsealStop }, 'Stop locking')), h('input', { type: 'file', id: 'file', accept: '.json,.txt,application/json,text/plain', hidden: true, 'aria-label': 'Backup file', onchange: e => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; } }));
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'bk', onclick: backup }, 'Download backup'), canSend && h('button', { type: 'button', class: 'mini', id: 'bk-send', onclick: sendBackup }, 'Send to…'), h('button', { type: 'button', class: 'quiet', onclick: () => $('#file').click() }, 'Restore backup')), (S.sealed || !S.va) && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'bk-seal', onclick: sealDialog }, S.sealed ? 'Change backup password' : 'Lock my backups'), S.sealed && h('button', { type: 'button', class: 'quiet', id: 'bk-unseal', onclick: unsealStop }, 'Stop locking')), h('input', { type: 'file', id: 'file', accept: '.json,.txt,application/json,text/plain', hidden: true, 'aria-label': 'Backup file', onchange: e => { if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ''; } }));
 }
 
 /* ---------- locked backups ----------
@@ -134,21 +135,22 @@ let lastTouch = Date.now(), wrong = 0, waitTill = 0;
 for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true, capture: true });
 setInterval(() => { if (typeof S === 'object' && S?.lock?.away && !ui.locked && Date.now() - lastTouch > S.lock.away * 60000) lockNow(); }, 5000);
 function lockNow(then) {
-  if (!S.lock || ui.locked) return; ui.locked = true; $('#main').replaceChildren(); $('#nav').replaceChildren(); $('#toast').replaceChildren(); document.body.classList.add('locked');
+  if (S.lock?.v && (!S.vs[S.lock.v] || !S.va)) { S.lock = null; save(); }   // its key was given up on another device
+  if (!S.lock || ui.locked) return; shutKeys(); ui.locked = true; $('#main').replaceChildren(); $('#nav').replaceChildren(); $('#toast').replaceChildren(); document.body.classList.add('locked');
   let dlg, val = '', busy = false, spare = false, note = '';
   const open = () => { ui.locked = false; wrong = 0; lastTouch = Date.now(); document.body.classList.remove('locked'); dlg.close(); dlg.remove(); render(); then?.(); };
   const tell = t => { note = t; $('#lk-n').textContent = t; };
   const attempt = async () => {
-    if (busy) return; if (!S.lock) return open(); if (Date.now() < waitTill) return tell(`Too many tries. Wait ${Math.ceil((waitTill - Date.now()) / 1000)} seconds.`); const v = spare ? tidyCode(val) : val; if (!v) return; busy = true; let ok = false;
-    try { ok = await pinHash(v, S.lock.salt) === (spare ? S.lock.spare : S.lock.pin); } catch (_) { }
+    if (busy) return; if (!S.lock) return open(); if (Date.now() < waitTill) return tell(`Too many tries. Wait ${Math.ceil((waitTill - Date.now()) / 1000)} seconds.`); const one = S.lock.v, v = spare ? tidyCode(val) : val; if (!v) return; busy = true; let ok = false; if (one) tell('Opening…');
+    try { ok = one ? (await tryPass(val)).includes(one) : await pinHash(v, S.lock.salt) === (spare ? S.lock.spare : S.lock.pin); } catch (_) { }
     busy = false; if (ok) { if (spare) { S.lock = null; save(); } const was = spare; open(); if (was) toast('Your PIN has been removed. You can set a new one in Settings.', null, 10000); return; }
     val = ''; $('#lk').value = ''; $('#lk').focus(); if (++wrong % 5 === 0) waitTill = Date.now() + 30000;
-    tell(wrong % 5 === 0 ? 'Too many tries. Wait 30 seconds.' : spare ? 'That is not the rescue code.' : 'That is not the PIN.' + (wrong > 1 && S.lock.hint ? ` Your hint: ${S.lock.hint}` : ''));
+    tell(wrong % 5 === 0 ? 'Too many tries. Wait 30 seconds.' : spare ? 'That is not the rescue code.' : one ? 'That is not the password.' + (vaultOf(one)?.hint ? ` Your hint: ${vaultOf(one).hint}` : '') : 'That is not the PIN.' + (wrong > 1 && S.lock.hint ? ` Your hint: ${S.lock.hint}` : ''));
     if (lively()) $('.lockbox')?.animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'none' }], { duration: 260 });
   };
   const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, lantern('locklan'), h('h2', { class: 'script' }, planner()),
-    h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare ? 'text' : 'numeric', maxlength: spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
-    h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'), spare && h('button', { type: 'button', class: 'link', id: 'lk-lost', onclick: () => tell(lostBoth()) }, 'I lost the code too'))); };
+    h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : S.lock.v ? 'Your password' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare || S.lock.v ? 'text' : 'numeric', maxlength: S.lock.v ? 100 : spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
+    h('button', { class: 'main' }, 'Unlock'), S.lock.v ? [touchBtn(S.lock.v, open), h('button', { type: 'button', class: 'link', id: 'lk-forgot', onclick: () => forgotKey(S.lock.v).then(y => { if (y && ui.locked) open(); }) }, 'Forgot password?'), h('button', { type: 'button', class: 'link', id: 'lk-lost', onclick: () => tell(lostBoth()) }, 'Nothing works')] : h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'), !S.lock.v && spare && h('button', { type: 'button', class: 'link', id: 'lk-lost', onclick: () => tell(lostBoth()) }, 'I lost the code too'))); };
   dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked', closedby: 'none', onkeydown: e => { if (e.key === 'Escape') e.preventDefault(); } }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();
 }
 function pinDialog() {
@@ -163,7 +165,7 @@ function pinDialog() {
     h('div', { class: 'row end' }, h('button', { class: 'main' }, 'Continue'))));
   $('#pn-a').focus();
 }
-const lockCard = () => card('Privacy', {}, h('p', {}, S.lock ? 'A PIN is asked for when the planner opens.' : 'Anyone who uses this device can open your planner. A PIN keeps curious eyes out.'), h('div', { class: 'row' }, S.lock && h('button', { type: 'button', class: 'main', id: 'lk-now', onclick: () => lockNow() }, 'Lock now'), h('button', { type: 'button', class: S.lock ? 'mini' : 'main', id: 'lk-set', onclick: pinDialog }, S.lock ? 'Change PIN' : 'Set a PIN'), S.lock && h('button', { type: 'button', class: 'quiet', id: 'lk-off', onclick: () => undoable('PIN removed.', () => S.lock = null) }, 'Remove PIN')));
+const lockCard = () => (S.lock ? !S.lock.v : !S.va) && card('PIN', {}, h('p', {}, S.lock ? 'A PIN is asked for when the planner opens.' : 'Anyone who uses this device can open your planner. A PIN keeps curious eyes out.'), h('div', { class: 'row' }, S.lock && h('button', { type: 'button', class: 'main', id: 'lk-now', onclick: () => lockNow() }, 'Lock now'), h('button', { type: 'button', class: S.lock ? 'mini' : 'main', id: 'lk-set', onclick: pinDialog }, S.lock ? 'Change PIN' : 'Set a PIN'), S.lock && h('button', { type: 'button', class: 'quiet', id: 'lk-off', onclick: () => undoable('PIN removed.', () => S.lock = null) }, 'Remove PIN')));
 
 /* ---------- the planner as an app, and asking the browser not to clear what is saved ---------- */
 const asApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

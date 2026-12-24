@@ -6,7 +6,7 @@
 let DRIVE_ID = ['https://doramanu.github.io', 'http://127.0.0.1:4827'].includes(location.origin) ? '746695101458-199q57nqrtsvfomq53gk1eu1pb79jabe.apps.googleusercontent.com' : '';
 let DRIVE_API = 'https://www.googleapis.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // only this app's own hidden folder, never the person's files
-const SYNCV = 2;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
+const SYNCV = 3;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
 const HERE = ['lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'motion'];   // stays on each device
 const canDrive = () => !!DRIVE_ID && /^https?:$/.test(location.protocol) && !!globalThis.crypto?.subtle;
 const oops = (kind, more) => Object.assign(new Error(kind), { kind }, more);
@@ -66,7 +66,7 @@ async function unwrap(blob) {
   let u = new Uint8Array(await blob.arrayBuffer()); try { if (u[0] === 0x1f && u[1] === 0x8b) u = await through(u, new DecompressionStream('gzip')); } catch (_) { throw oops('damaged'); }
   const text = new TextDecoder().decode(u); if (!text.startsWith('{"little":"locked"')) return { text, mark: '', seal: null };
   let o; try { o = JSON.parse(text); } catch (_) { throw oops('damaged'); } if (!isSealed(o)) throw oops('damaged');
-  const mark = sealMark(o), q = (await ringOf()).find(x => x.mark === mark); if (!q) throw oops('pass', { file: o });
+  const mark = sealMark(o), q = (await ringOf()).find(x => x.mark === mark) || await sealByGoogle(o); if (q && !q.mark) await ringAdd(q); if (!q) throw oops('pass', { file: o });
   try { return { text: await unsealText(o, q.key), mark, seal: { key: q.key, a: q.a, b: q.b, hint: q.hint } }; } catch (_) { throw oops('damaged'); }
 }
 async function readDoc(id) {
@@ -198,7 +198,7 @@ function driveDialog() {
   gis().then(() => { ready = true; const b = $('#dr-go'); if (b && d.isConnected) { b.disabled = false; b.focus(); } }, () => { const s = $('#dr-say'); if (s) s.textContent = 'Google could not be reached. Check your connection, then open this again.'; });
 }
 function driveOff() {
-  dialog('Turn off sync?', close => { const end = async wipe => { close(); if (wipe) try { if (!signedIn()) await signIn(S.drive.who); const { m, twice } = await driveList(); say9('busy'); await pool([...m.values(), ...twice], 3, f => driveDrop(f.id)); } catch (e) { say9(''); return toast('The copy on Google Drive could not be deleted: ' + (SAYS[e.kind] || SAYS.error), null, 12000); }
+  dialog('Turn off sync?', close => { const end = async wipe => { close(); if (wipe) try { if (!signedIn()) await signIn(S.drive.who); const { m, twice } = await driveList(); say9('busy'); await pool([...m.values(), ...twice], 3, f => driveDrop(f.id)); for (const id of Object.keys(S.vs)) { const x = vaultOf(id); if (x.g) { delete x.g; vaultPut(id, x); } } } catch (e) { say9(''); return toast('The copy on Google Drive could not be deleted: ' + (SAYS[e.kind] || SAYS.error), null, 12000); }
     await dropRecs(); holdToken(null); say9(''); commit(() => S.drive = { on: false, who: '', at: 0 }); toast(wipe ? 'Sync is off, and the copy on Google Drive is deleted.' : 'Sync is off on this device.'); };
     return [h('p', {}, 'Your planner stays on this device either way.'), h('p', { class: 'hint' }, 'If you delete the copy on Google Drive, sync turns off on your other devices too. That cannot be undone.'), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', id: 'dr-wipe', onclick: () => end(true) }, 'Also delete the copy'), h('button', { type: 'button', class: 'main', id: 'dr-off', onclick: () => end(false) }, 'Turn off'))]; });
 }
@@ -206,7 +206,7 @@ async function earlierCopies() {
   let l; try { if (!signedIn()) await signIn(S.drive.who); l = [...(await driveList()).m.values()].filter(f => /^kept-\d{4}-\d\d-\d\d\./.test(f.name)).sort((a, b) => a.name < b.name ? 1 : -1); } catch (e) { return toast(SAYS[e.kind] || SAYS.error); }
   if (!l.length) return toast('There is no earlier copy yet. The first one is kept when something changes.');
   const open = async f => { let o; try { o = await readDoc(f.id); } catch (e) { return e.kind === 'pass' ? askSeal(e.file, async (_, q) => { await ringAdd(q); open(f); }) : toast(SAYS[e.kind] || SAYS.error); }
-    confirmDialog('Go back to this copy?', `It shows your planner as it was at the start of ${longDate(f.name.slice(5, 15))}. It replaces what is here now, on all your synced devices.`, 'Go back', () => { const snap = JSON.stringify(without(S)); putPlanner(PLAN.tidy(o.s)); syncNow(); toast('Your planner is back to that copy.', ['Undo', () => { putPlanner(JSON.parse(snap)); syncNow(); }], 20000); }); };
+    confirmDialog('Go back to this copy?', `It shows your planner as it was at the start of ${longDate(f.name.slice(5, 15))}. It replaces what is here now, on all your synced devices.`, 'Go back', () => { const snap = JSON.stringify(without(S)); putPlanner(keepKeys(PLAN.tidy(o.s), S)); syncNow(); toast('Your planner is back to that copy.', ['Undo', () => { putPlanner(JSON.parse(snap)); syncNow(); }], 20000); }); };
   dialog('Earlier copies', close => [h('p', {}, 'Your Drive keeps one copy for each day you changed something, up to seven.'), h('div', { class: 'row' }, l.map(f => h('button', { type: 'button', class: 'mini', onclick: () => { close(); open(f); } }, longDate(f.name.slice(5, 15)))))]);
 }
 const driveCard = () => canDrive() && card('Google Drive sync', { class: 'drc' }, S.drive.on ? [
