@@ -7,8 +7,8 @@ Object.assign(EXTRAS, {
   ysky: 'Star map', yday: 'The day you picked', ysofar: 'So far', ylines: 'Your lines', heat: 'Consistency', mhab: 'Month of habits', yback: 'Month in numbers'
 });
 const SECTS = {
-  Today: 'top habits focusc list glance quote jars water mood sleep line joy thank1 dump body close tomorrow sky stars week peek', Week: 'steps tray cal wstats review reset mcal maims mgrow mback', Journal: 'letters jall jpast jkeep', Reflect: 'asks loves', Care: 'meals supps skin quits self thanks medals cycle',
-  Home: 'money pots wants shop trips special counts notes', Studio: 'projects work skills', Nook: 'library watch tree songs breathe sketch trophies', Goals: 'season balance bingo vision map', Focus: 'sounds flen', Year: 'ysky yday ysofar ylines gallery heat mhab yback', Everywhere: 'pal fill'
+  Today: 'top habits focusc list glance quote jars water mood sleep line joy pins thank1 dump body close tomorrow sky stars week peek', Week: 'steps tray cal wstats rings review reset mcal maims mgrow mback', Journal: 'good3 moodcal letters jall jpast jkeep', Reflect: 'asks loves', Care: 'meals supps skin quits self thanks medals cycle',
+  Home: 'money pots wants shop trips special counts notes', Studio: 'projects work skills', Nook: 'library watch tree songs breathe sketch trophies', Goals: 'yboard season balance bingo vision map', Focus: 'sounds flen', Year: 'ysky yday ysofar ylines gallery heat mhab yback', Everywhere: 'pal fill'
 };
 const cornerOf = k => k.startsWith('c:') && S.corners.find(c => c.id === k.slice(2));
 const boxShown = k => k.startsWith('c:') ? !cornerOf(k)?.off : shown(k), boxName = k => k.startsWith('c:') ? cornerOf(k)?.name || 'Section' : EXTRAS[k];

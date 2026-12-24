@@ -45,7 +45,7 @@ function weekStrip() {
 }
 function habitRows(hs, k) {
   const d = peek(k), m = monday(k);
-  return h('ul', { class: 'list hrows' }, hs.map(x => { const v = !!d.habits[x.id], n = streak(x, k); return h('li', {}, h('button', { type: 'button', class: 'hrow' + (v ? ' on' : ''), id: 'hb-' + x.id, 'aria-pressed': String(v), onclick: e => toggleHabit(x, k, e) }, h('span', { class: 'hck' }, icon('check')), h('span', { class: 'hname' }, x.name), n > 1 && h('small', { title: `${n} in a row` }, n + ' days'), h('span', { class: 'hdots', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => { const q = add(m, i); return h('i', { class: (peek(q).habits[x.id] ? 'on' : '') + (q === k ? ' now' : '') + (x.days.includes(i) ? '' : ' off') }); })))); }));
+  return h('ul', { class: 'list hrows' }, hs.map(x => { const v = !!d.habits[x.id], n = streak(x, k); return h('li', {}, h('button', { type: 'button', class: 'hrow' + (v ? ' on' : ''), id: 'hb-' + x.id, 'aria-pressed': String(v), onclick: e => toggleHabit(x, k, e) }, h('span', { class: 'hck' }, icon('check')), h('span', { class: 'hname' }, x.name, x.aim && !(v && amtOf(x, k) < x.aim) && h('em', {}, amtText(x, amtOf(x, k)))), n > 1 && h('small', { title: `${n} in a row` }, n + ' days'), h('span', { class: 'hdots', 'aria-hidden': 'true' }, Array.from({ length: 7 }, (_, i) => { const q = add(m, i); return h('i', { class: (peek(q).habits[x.id] ? 'on' : '') + (q === k ? ' now' : '') + (x.days.includes(i) ? '' : ' off') }); })))); }));
 }
 function toggleTimer() { const t = T(), run = !!t.ends; try { audio ||= new AudioContext(); audio.resume(); } catch (_) { } commit(() => { S.timer = run ? { ...t, ends: null, left: leftMs() } : { ...t, ends: Date.now() + leftMs(), left: null }; }); }
 function focusCard() {

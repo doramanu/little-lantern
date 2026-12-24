@@ -22,6 +22,12 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Your year as a book:** on the Journal page, flip through your year as a linen vision book or a scrapbook. Choose what goes in, download it as one file that still turns its pages, or print it as a PDF. Locked, hidden and sealed letters stay out.
 - **Edit page:** put away any box and bring it back with one tap. Holding a box starts it too. What you wrote in it is kept.
 - **Special days:** birthdays and anniversaries come back every year, early enough to find a gift.
+- **Views:** press View on Today for a koi pond, flower meadow, lantern lake or reef. It follows your cursor and the time of day, and your habits grow in it.
+- **Habits as tiles:** give a habit an amount, such as 20 pages or 10 minutes, and watch it fill. Minutes come with a timer.
+- **Goals that count:** give a goal a number to reach and add to it as you go. The board at the top of Goals shows the whole year.
+- **Journal:** a mood calendar and three good things for each day.
+- **Notes wall:** pin a note to see it on Today.
+- **Slim menu:** the small arrow by the lantern.
 - **Weekly reset:** from the Week page, look back, sort what is still open and choose one small step for next week.
 - **Letters:** to your future self, "Open when…", or to someone. Decorate the page, choose the envelope and seal, then keep it open, seal it until a day, or lock it with a password. A locked letter is encrypted, so a forgotten password cannot be recovered.
 - **Reflect:** question books such as Goodbye 2026, My birthday, Self growth and Self love. Change any question, or make your own book. What I love most lives here too.

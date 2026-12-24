@@ -108,7 +108,7 @@ function banner(k, hello, facts, next) {
   if (isView()) Vista.mount(el, S.vista, S.sky || phaseNow()); paintSky(el); return el;
 }
 function toggleHabit(x, k, e) {
-  const v = !peek(k).habits[x.id]; if (v) sparkle(e, 16); commit(() => { if (v) day(k).habits[x.id] = true; else delete day(k).habits[x.id]; }); if (!v) return;
+  const v = !peek(k).habits[x.id]; if (v) sparkle(e, 16); commit(() => markHabit(x, k, v)); if (!v) return;
   plusTen('hb-' + x.id); if (lively()) document.getElementById('or-' + x.id)?.querySelector('svg,img').animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.35) rotate(12deg)', offset: .5 }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
   if (habitsOn(k).every(y => peek(k).habits[y.id])) celebrate();
 }

@@ -12,8 +12,9 @@ const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.fil
 
 /* ---------- Home ---------- */
 function viewHome() {
-  const cols = [[bx('money', moneyCard), bx('pots', potCard)], [bx('wants', wantCard), bx('shop', shopCard)], [bx('trips', tripCard), bx('special', specialCard), bx('counts', countCard), bx('notes', noteCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
-  return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : nothingCard()];
+  const wall = bx('notes', noteCard);
+  const cols = [[bx('money', moneyCard), bx('pots', potCard)], [bx('wants', wantCard), bx('shop', shopCard)], [bx('trips', tripCard), bx('special', specialCard), bx('counts', countCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
+  return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : !wall && nothingCard(), wall];
 }
 
 /* ---------- morning, day and evening ---------- */
