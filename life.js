@@ -21,7 +21,7 @@ const MEDALS = [['tasks', 'Tasks'], ['habits', 'Habits'], ['water', 'Water'], ['
 function lifeSaved(o, { str, num, isDay, isTime, arr, id }) {
   const p = o.place || o.prayer || {}, c = o.cycle || {}, ok = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
   return {
-    show: Object.fromEntries(Object.keys(EXTRAS).map(k => [k, o.show?.[k] !== false])), sign: SIGNS[o.sign] ? o.sign : '', focusHabit: str(o.focusHabit, 40),
+    show: Object.fromEntries(Object.keys(EXTRAS).map(k => [k, (k === 'thank1' ? o.show?.thank1 ?? o.show?.thanks : o.show?.[k]) !== false])), sign: SIGNS[o.sign] ? o.sign : '', focusHabit: str(o.focusHabit, 40),
     vision: arr(o.vision).slice(0, 24).map(x => ({ id: id(x.id), title: str(x.title, 60), art: ARTS[x.art] ? x.art : 'home', img: ok(x.img) ? x.img : null })),
     supps: arr(o.supps).map(x => ({ id: id(x.id), name: str(x.name, 60) || 'Supplement', note: str(x.note, 40) })),
     quits: arr(o.quits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', since: isDay(x.since) ? x.since : today(), best: num(x.best, 0, 20000, 0), slips: num(x.slips, 0, 99999, 0) })),
@@ -156,16 +156,18 @@ function glance() {
   if (shown('thanks') && !Object.keys(peek(today()).thanks || {}).length) out.push(['A thank-you', 'to start the day']); if (shown('supps') && left) out.push([plural(left, 'supplement'), 'still to take']); if (shown('quits') && q && q[0] > 0) out.push([plural(q[0], 'day') + ' free', q[1]]);
   const ny = today().slice(5) >= '11-01' && { date: `${+today().slice(0, 4) + 1}-01-01`, name: String(+today().slice(0, 4) + 1) }; for (const c of shown('counts') ? [nextCount()[0], ny] : []) if (c) { const n = between(today(), c.date); out.push([n ? plural(n, 'day') : 'Today', n ? 'until ' + c.name : c.name, 'home']); }
   if (shown('steps')) { const u = unplanned(monday(today())).length; if (u) out.push([plural(u, 'goal'), 'waiting for a small step', 'week']); }
+  if (resetDue()) out.unshift(['Weekly reset', 'ten quiet minutes', goReset]);
+  for (const { x, n } of soonDays().slice(0, 3)) if (n) out.unshift([plural(n, 'day'), 'until ' + dayTitle(x), () => specialDialog(x)]);
   if (needNote()) out.unshift(['One note', 'for your memory jars', '#jarnote']);
   const bk = backupChip(); if (bk) out.push(bk);
-  return out.length ? h('div', { class: 'glance' }, out.map(([a, b, to]) => h('button', { type: 'button', onclick: () => { if (to?.[0] === '#') { const e = $(to); e?.scrollIntoView({ block: 'center', behavior: lively() ? 'smooth' : 'auto' }); return e?.focus({ preventScroll: true }); } go(to || 'care'); } }, h('b', {}, a), h('span', {}, b)))) : null;
+  return out.length ? h('div', { class: 'glance' }, out.map(([a, b, to]) => h('button', { type: 'button', onclick: () => { if (typeof to === 'function') return to(); if (to?.[0] === '#') { const e = $(to); e?.scrollIntoView({ block: 'center', behavior: lively() ? 'smooth' : 'auto' }); return e?.focus({ preventScroll: true }); } go(to || 'care'); } }, h('b', {}, a), h('span', {}, b)))) : null;
 }
 
 /* ---------- the Care page ---------- */
 function viewCare() {
-  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('supps') && suppCard()], [on('skin') && skinCard(), on('quits') && quitCard(), on('self') && selfCard()], [on('thanks') && thanksCard(), on('medals') && medalCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const k = ui.day, cols = [[bx('meals', mealCard), bx('supps', suppCard)], [bx('skin', skinCard), bx('quits', quitCard), bx('self', selfCard)], [bx('thanks', thanksCard), bx('medals', medalCard), bx('cycle', cycleCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Care'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'cpd' }), h('strong', {}, longDate(k)), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'cnd' }), k !== today() && h('button', { type: 'button', class: 'mini', onclick: () => go('care') }, 'Today'))),
-    cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => go('settings') }, 'Open Settings')))];
+    cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : nothingCard()];
 }
 function sleepCard() {
   const k = ui.day, d = peek(k), T2 = S.targets.sleep, wk = Array.from({ length: 7 }, (_, i) => add(k, i - 6)), v = d.sleep ?? 0, needle = s('g', { class: 'needle' }, s('circle', { cx: -84, r: 11 }), s('path', { d: 'M-81 -5A6 6 0 1 0 -79 4A5 5 0 0 1 -81 -5Z', class: 'cres' })), arc = s('path', { d: 'M-84 0A84 84 0 0 1 84 0', class: 'garc', pathLength: 100 });

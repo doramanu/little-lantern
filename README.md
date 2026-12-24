@@ -19,7 +19,10 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
 - **Dream map:** "New board" opens an endless page for free-hand drawing, mirror patterns, shapes, notes and arrows. "Draw on this map" starts from your map.
 - **Journal pages:** "Decorate" adds stickers, tape, paper, cut-out letters and your own pictures. Drag a sticker to move it, or pull its corner to size and turn it.
-- **Flip through:** on the Journal page, turns your days like a real book. Each month gathers a bouquet as you keep days.
+- **Your year as a book:** on the Journal page, flip through your year as a linen vision book or a scrapbook. Choose what goes in, download it as one file that still turns its pages, or print it as a PDF. Locked, hidden and sealed letters stay out.
+- **Edit page:** put away any box and bring it back with one tap. Holding a box starts it too. What you wrote in it is kept.
+- **Special days:** birthdays and anniversaries come back every year, early enough to find a gift.
+- **Weekly reset:** from the Week page, look back, sort what is still open and choose one small step for next week.
 - **Letters:** to your future self, "Open when…", or to someone. Decorate the page, choose the envelope and seal, then keep it open, seal it until a day, or lock it with a password. A locked letter is encrypted, so a forgotten password cannot be recovered.
 - **Reflect:** question books such as Goodbye 2026, My birthday, Self growth and Self love. Change any question, or make your own book. What I love most lives here too.
 - **Home:** shopping lists, trips with packing and plans, and drawings that colour in as you save.

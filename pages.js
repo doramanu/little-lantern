@@ -12,8 +12,8 @@ const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.fil
 
 /* ---------- Home ---------- */
 function viewHome() {
-  const o = f => shown(f), cols = [[o('money') && moneyCard(), o('pots') && potCard()], [o('wants') && wantCard(), o('shop') && shopCard()], [o('trips') && tripCard(), o('counts') && countCard(), o('notes') && noteCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
-  return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => { ui.set = 'show'; go('settings'); } }, 'Open Settings')))];
+  const cols = [[bx('money', moneyCard), bx('pots', potCard)], [bx('wants', wantCard), bx('shop', shopCard)], [bx('trips', tripCard), bx('special', specialCard), bx('counts', countCard), bx('notes', noteCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
+  return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : nothingCard()];
 }
 
 /* ---------- morning, day and evening ---------- */
@@ -93,7 +93,7 @@ function monthAims(mo) {
     m.aims.length < 3 && addForm('addaim', 'Add something for the month', m.aims.length ? 'And another?' : 'Finish the scarf', v => commit(() => monthOf(mo).aims.push({ id: uid(), text: v.slice(0, 200), done: false }))));
 }
 function monthGoals(mo) {
-  const l = goalsFor(mo + '-01'), end = key(new Date(+mo.slice(0, 4), +mo.slice(5), 0)), up = S.counts.filter(c => c.date >= mo + '-01' && c.date <= end).sort((a, b) => a.date < b.date ? -1 : 1);
+  const l = goalsFor(mo + '-01'), end = key(new Date(+mo.slice(0, 4), +mo.slice(5), 0)), up = [...S.counts, ...(shown('special') ? S.sdays : []).map(x => ({ name: dayTitle(x), date: onYear(x, +mo.slice(0, 4)) }))].filter(c => c.date >= mo + '-01' && c.date <= end).sort((a, b) => a.date < b.date ? -1 : 1);
   if (!l.length && !up.length) return null;
   return card('Growing and coming', {}, l.length > 0 && h('ul', { class: 'mini9' }, l.map(g => { const n = g.steps.filter(p => p.done).length; return h('li', {}, h('button', { type: 'button', onclick: () => go('goals') }, g.name), h('small', {}, g.steps.length ? `${n} of ${g.steps.length}` : 'No steps yet'), h('i', { class: 'bar9', style: `--v:${g.steps.length ? n / g.steps.length : 0}` })); })), up.length > 0 && h('ul', { class: 'mini9' }, up.map(c => h('li', {}, h('span', {}, c.name), h('small', {}, fmt(c.date, { weekday: 'short', day: 'numeric' }))))));
 }
