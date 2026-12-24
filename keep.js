@@ -3,7 +3,7 @@
 
 function keepSaved(o, { str }) {
   const L = o.lock || {}, hex = v => typeof v === 'string' && /^[0-9a-f]{32,64}$/.test(v), ok = hex(L.salt) && hex(L.pin) && hex(L.spare);
-  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, sealAt: Number.isFinite(o.sealAt) ? o.sealAt : 0, drive: { on: o.drive?.on === true, who: str(o.drive?.who, 200), at: Number.isFinite(o.drive?.at) ? o.drive.at : 0 }, lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
+  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, sealAt: Number.isFinite(o.sealAt) ? o.sealAt : 0, drive: { on: o.drive?.on === true, who: str(o.drive?.who, 200), at: Number.isFinite(o.drive?.at) ? o.drive.at : 0, ...(typeof o.drive?.quiet === 'boolean' ? { quiet: o.drive.quiet } : {}) }, lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
 }
 
 /* ---------- automatic backups ---------- */
@@ -170,7 +170,7 @@ const canApp = () => !asApp() && location.protocol !== 'file:';
 const appSteps = () => onApple() ? ['Open this page in Safari and tap the Share button.', 'Choose Add to Home Screen.', 'Tap Add.'] : /Android/.test(navigator.userAgent) ? ['Open the browser menu, the three dots.', 'Choose Install app or Add to Home screen.', 'Tap Install.'] : ['Use Edge or Chrome.', 'Press the install icon at the right end of the address bar, or look for Install in the browser menu.', 'Press Install.'];
 async function installApp() {
   if (installEvt) { const e = installEvt; installEvt = null; try { await e.prompt(); await e.userChoice; } catch (_) { } if (ui.view === 'settings') render(); return; }
-  dialog('Keep it as an app', close => [h('ol', { class: 'howto9' }, appSteps().map(t => h('li', {}, t))), onApple() && h('p', { class: 'hint' }, 'On iPhone and iPad the app keeps its own entries, apart from Safari. If you have already written here, save a backup in Settings first and open it in the app.'), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]);
+  dialog('Keep it as an app', close => [h('ol', { class: 'howto9' }, appSteps().map(t => h('li', {}, t))), onApple() && h('p', { class: 'hint' }, 'On iPhone and iPad the app keeps its own entries, apart from Safari. If you have already written here, ' + (canDrive() ? 'set up Google Drive sync in both, or ' : '') + 'save a backup in Settings first and open it in the app.'), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]);
 }
 const appCard = () => canApp() && card('Keep it as an app', {}, h('p', {}, 'It gets its own icon and window, and opens without internet.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'app-get', onclick: installApp }, installEvt ? 'Install app' : 'Show me how')));
 // Said once, after the planner has been used for a couple of days. iPhones hear it on the first day, before much is written.

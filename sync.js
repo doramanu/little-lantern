@@ -211,7 +211,8 @@ async function earlierCopies() {
 }
 const driveCard = () => canDrive() && card('Google Drive sync', { class: 'drc' }, S.drive.on ? [
   h('p', {}, 'Your planner is saved to your own Google Drive', S.drive.who && h('span', { class: 'hint' }, ` (${S.drive.who})`), '. Sign in on another device to see it there too.'), h('p', { class: 'hint', id: 'drv-say', role: 'status' }, drvLine()),
-  h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'drv-now', onclick: () => syncNow(true) }, 'Sync now'), h('button', { type: 'button', class: 'mini', id: 'drv-pass', hidden: drv.state !== 'pass', onclick: () => unlockDrive(drv.file) }, 'Enter password'), h('button', { type: 'button', class: 'mini', id: 'drv-old', onclick: earlierCopies }, 'Earlier copies'), h('button', { type: 'button', class: 'quiet', id: 'drv-off', onclick: driveOff }, 'Turn off'))
+  h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'drv-now', onclick: () => syncNow(true) }, 'Sync now'), h('button', { type: 'button', class: 'mini', id: 'drv-pass', hidden: drv.state !== 'pass', onclick: () => unlockDrive(drv.file) }, 'Enter password'), h('button', { type: 'button', class: 'mini', id: 'drv-old', onclick: earlierCopies }, 'Earlier copies'), h('button', { type: 'button', class: 'quiet', id: 'drv-off', onclick: driveOff }, 'Turn off')),
+  h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'drv-quiet', checked: quietOn(), onchange: e => { S.drive.quiet = e.target.checked; quietBad = 0; save(); } }), h('span', {}, 'Renew the sign-in by itself')), h('p', { class: 'hint' }, 'Google lets a website stay signed in for an hour. This asks for the next one when you change pages, and a small Google window may open and close.')
 ] : [h('p', {}, 'Keep your planner safe if this browser is cleared, and open the same planner on your phone and computer.'), h('p', { class: 'hint' }, 'Off until you switch it on. It goes to your own Google Drive and nowhere else.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'drv-on', onclick: driveDialog }, 'Set up sync'))]);
 const driveChip = () => canDrive() && S.drive.on && !signedIn() ? ['Sync your planner', 'sign in to Google Drive', () => syncNow(true)] : null;
 
@@ -223,8 +224,15 @@ function driveTick() {
 }
 setInterval(driveTick, 3000);
 addEventListener('online', () => { drv.wait = 0; }); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - drv.last > 20000) { drv.last = Math.min(drv.last, Date.now() - 180001); setTimeout(driveTick, 300); } });
+// Google gives a website an hour at a time. The next hour is asked for as you turn a page, never while you write, and Google's window closes by itself.
+const quietOn = () => S.drive.quiet ?? matchMedia('(pointer:fine)').matches; let quietAt = 0, quietBad = 0;
+addEventListener('click', e => {
+  const b = e.isTrusted && e.target.closest?.('#nav [id^="nav-"]'); if (!b || /^nav-(add|find|more)$/.test(b.id) || typeof S !== 'object' || !S?.drive?.on || !canDrive() || !quietOn() || locked || ui.locked || drv.busy || !navigator.onLine || !window.google?.accounts?.oauth2) return;
+  if (quietBad > 1 || Date.now() - quietAt < 120000 || signedIn() && drvToken.until - Date.now() > 600000) return; quietAt = Date.now();
+  signIn(S.drive.who).then(sameOwner).then(() => { quietBad = 0; if (S.drive.on) syncNow(); }, () => { quietBad++; });
+}, true);
 // Called once the planner is open.
 function driveStart() {
   if (!S.drive.on || !canDrive() || !navigator.onLine) return; gis().catch(() => { }); if (signedIn()) return void syncNow(); say9('tap');
-  setTimeout(() => { if (!signedIn() && S.drive.on && !ui.locked && !$('dialog') && !$('#toast .toast')) toast('Sign in to sync your planner with Google Drive.', ['Sync', () => syncNow(true)], 15000); }, 4000);
+  setTimeout(() => { if (!signedIn() && S.drive.on && !ui.locked && !$('dialog') && !$('#toast .toast')) toast('Sign in to sync your planner with Google Drive.', ['Sync', () => syncNow(true)], 15000); }, quietOn() ? 25000 : 4000);
 }
