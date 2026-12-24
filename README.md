@@ -49,4 +49,4 @@ Change the theme, its colours and its companion, or give every month its own the
 
 What you write is saved only in your own browser and is not uploaded anywhere. Two extras, book covers and Spotify, look things up online, and both stay off until you switch them on.
 
-Clearing the browser's data erases your entries, so keep the backups the planner makes for you. To move to another device, save a backup in Settings and open it there. Never upload a backup to GitHub, because it holds your whole journal.
+Clearing the browser's data erases your entries, so keep the backups the planner makes for you, every day, week or month. **Lock my backups** in Settings scrambles them with a password, so nobody else can read the file. To move to another device, save a backup and open it there.

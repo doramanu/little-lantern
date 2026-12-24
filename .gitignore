@@ -1,5 +1,6 @@
 # Personal files: backups and saved year books hold real journal entries and pictures.
 *.json
+little-lantern-*
 my-*.html
 *.zip
 Thumbs.db
