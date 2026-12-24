@@ -27,10 +27,12 @@
 <td align="center" width="50%"><img src="docs/focus.webp" alt="Focus page"><br><b>Focus</b> in Mermaid Lagoon</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/watchlist.webp" alt="Watchlist"><br><b>Watchlist</b> in Rainy Bookshop</td>
+<td align="center" width="50%"><img src="docs/watchlist.webp" alt="Watchlist on the Nook page"><br><b>Watchlist</b> in Rainy Bookshop</td>
+<td align="center" width="50%"><img src="docs/wheel.webp" alt="Life wheel on the Goals page"><br><b>Life wheel</b> in Coastal Morning</td>
 </tr>
 <tr>
-<td align="center" colspan="2"><img src="docs/goals.webp" alt="Life wheel and bingo on the Goals page"><br><b>Goals</b>, life wheel and bingo in Coastal Morning</td>
+<td align="center" width="50%"><img src="docs/bingo.webp" alt="2027 bingo on the Goals page"><br><b>2027 bingo</b> in Coastal Morning</td>
+<td align="center" width="50%"><img src="docs/vision.webp" alt="Big vision board on the Goals page"><br><b>Vision board</b> in Wishlight</td>
 </tr>
 </table>
 
