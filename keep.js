@@ -96,3 +96,22 @@ function pinDialog() {
   $('#pn-a').focus();
 }
 const lockCard = () => card('Privacy', {}, h('p', {}, S.lock ? 'A PIN is asked for when the planner opens.' : 'Anyone who uses this device can open your planner. A PIN keeps curious eyes out.'), h('div', { class: 'row' }, S.lock && h('button', { type: 'button', class: 'main', id: 'lk-now', onclick: () => lockNow() }, 'Lock now'), h('button', { type: 'button', class: S.lock ? 'mini' : 'main', id: 'lk-set', onclick: pinDialog }, S.lock ? 'Change PIN' : 'Set a PIN'), S.lock && h('button', { type: 'button', class: 'quiet', id: 'lk-off', onclick: () => undoable('PIN removed.', () => S.lock = null) }, 'Remove PIN')));
+
+/* ---------- the planner as an app, and asking the browser not to clear what is saved ---------- */
+const asApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const onApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const canApp = () => !asApp() && location.protocol !== 'file:';
+const appSteps = () => onApple() ? ['Open this page in Safari and tap the Share button.', 'Choose Add to Home Screen.', 'Tap Add.'] : /Android/.test(navigator.userAgent) ? ['Open the browser menu, the three dots.', 'Choose Install app or Add to Home screen.', 'Tap Install.'] : ['Use Edge or Chrome.', 'Press the install icon at the right end of the address bar, or look for Install in the browser menu.', 'Press Install.'];
+async function installApp() {
+  if (installEvt) { const e = installEvt; installEvt = null; try { await e.prompt(); await e.userChoice; } catch (_) { } if (ui.view === 'settings') render(); return; }
+  dialog('Keep it as an app', close => [h('ol', { class: 'howto9' }, appSteps().map(t => h('li', {}, t))), onApple() && h('p', { class: 'hint' }, 'On iPhone and iPad the app keeps its own entries, apart from Safari. If you have already written here, save a backup in Settings first and open it in the app.'), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]);
+}
+const appCard = () => canApp() && card('Keep it as an app', {}, h('p', {}, 'It gets its own icon and window, and opens without internet.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: 'app-get', onclick: installApp }, installEvt ? 'Install app' : 'Show me how')));
+// Said once, after the planner has been used for a couple of days. iPhones hear it on the first day, before much is written.
+setTimeout(() => {
+  try {
+    if (typeof S !== 'object' || !S?.started) return; if (isSecureContext && location.protocol !== 'file:' && !/Firefox/.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => { });
+    if (!canApp() || ui.locked || localStorage.getItem('moonlit-app-said') || !(installEvt || onApple()) || (!onApple() && Object.keys(S.days).length < 2) || $('#toast').childElementCount || document.querySelector('dialog[open]')) return;
+    localStorage.setItem('moonlit-app-said', '1'); toast('Little Lantern can sit on your screen as an app.', ['Show me', installApp], 14000);
+  } catch (_) { }
+}, 9000);

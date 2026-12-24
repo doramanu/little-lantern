@@ -171,5 +171,5 @@ addEventListener('keydown', e => { const typing = /^(INPUT|TEXTAREA|SELECT)$/.te
 /* ---------- the phone menu ---------- */
 const NEAR = ['today', 'week', 'journal'], title = v => v[0].toUpperCase() + v.slice(1);
 function morePages() {
-  dialog('All pages', close => h('div', { class: 'pages9' }, h('button', { type: 'button', id: 'mp-find', onclick: () => { close(); searchAll(); } }, icon('find'), 'Search'), ['reflect', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v => h('button', { type: 'button', id: 'mp-' + v, 'aria-current': ui.view === v ? 'page' : null, onclick: () => { close(); go(v); } }, icon(v), title(v)))), 'quick');
+  dialog('All pages', close => h('div', { class: 'pages9' }, h('button', { type: 'button', id: 'mp-find', onclick: () => { close(); searchAll(); } }, icon('find'), 'Search'), ['reflect', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v => h('button', { type: 'button', id: 'mp-' + v, 'aria-current': ui.view === v ? 'page' : null, onclick: () => { close(); go(v); } }, icon(v), title(v))), canApp() && h('button', { type: 'button', id: 'mp-app', onclick: () => { close(); installApp(); } }, icon('plus'), 'Get the app')), 'quick');
 }
