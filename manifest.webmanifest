@@ -1,6 +1,6 @@
 {
-  "name": "Moonlit planner",
-  "short_name": "Moonlit",
+  "name": "Dear 2027",
+  "short_name": "Dear 2027",
   "description": "A magical planner for your days, habits and goals.",
   "start_url": "./index.html",
   "scope": "./",

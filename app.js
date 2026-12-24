@@ -1,5 +1,5 @@
 'use strict';
-/* Moonlit planner. Everything is kept in this browser's local storage; nothing is sent anywhere. */
+/* Dear 2027, a life planner. The storage names below keep the planner's first name on purpose: changing them would lose saved entries. Everything is kept in this browser's local storage; nothing is sent anywhere. */
 
 /* ---------- small helpers ---------- */
 const $ = (q, r = document) => r.querySelector(q);
@@ -90,6 +90,7 @@ function normalise(o) {
   };
 }
 // In December people are planning the year ahead.
+const planner = () => `Dear ${goalYear()}`;
 function goalYear() { const d = new Date(); return d.getFullYear() + (d.getMonth() === 11 ? 1 : 0); }
 
 let S, saveFailed = false, loadWarning = '', locked = false, wasEmpty = false;
@@ -462,7 +463,7 @@ function tick() {
   if (T().ends && Date.now() >= T().ends) finish();
   const ms = leftMs(), sec = Math.ceil(ms / 1000), txt = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   nookTick();
-  document.title = T().ends ? `${txt} ${T().rest ? 'rest' : 'focus'}` : 'Moonlit planner';
+  document.title = T().ends ? `${txt} ${T().rest ? 'rest' : 'focus'}` : planner();
   const ck = $('#clock'); if (ck) { const n = new Date(), v = n.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), z = String(n.getSeconds()).padStart(2, '0'); if (ck.dataset.v !== v + z) { ck.dataset.v = v + z; ck.replaceChildren(v, h('small', {}, z)); $('#dayline').style.transform = `scaleX(${(n.getHours() * 60 + n.getMinutes()) / 1440})`; } }
   const el = $('#time'); if (el) { if (el.textContent !== txt) el.textContent = txt; const f = 1 - ms / total(); $('#lit').setAttribute('d', phase(Math.max(.035, T().rest ? 1 - f : f), 150)); }
 }
@@ -508,13 +509,13 @@ const themePick = (cur, pick) => h('div', { class: 'themes', role: 'group', 'ari
 function sendFile(parts, type, name) { const a = h('a', { href: URL.createObjectURL(new Blob(parts, { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 async function backup() {
   S.lastBackup = today(); const j = JSON.stringify(S), P = Object.entries(await picsOut());
-  sendFile([j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'], 'application/json', `moonlit-planner-${today()}.json`);
+  sendFile([j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'], 'application/json', `dear-${goalYear()}-backup-${today()}.json`);
   save(); render(); toast('Backup sent to your Downloads folder' + (P.length ? `, with ${plural(P.length, 'picture')}.` : '.'));
 }
 function restore(file) {
   file.text().then(t => { const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.days || !Array.isArray(o.tasks)) throw 0; const n = normalise(o);
     confirmDialog('Restore this backup?', `It holds ${plural(n.tasks.length, 'task')}, ${plural(n.goals.length, 'goal')} and ${plural(Object.keys(n.days).length, 'recorded day')}. It replaces everything in the planner now.`, 'Restore backup', async () => { let lost = false; try { await picsIn(o.pictures); } catch (_) { lost = true; } const snap = JSON.stringify(S); locked = false; S = n; S.started = true; ui.quiz = {}; save(); applyTheme(); render(); toast(lost ? 'Backup restored, but its pictures could not be kept.' : 'Backup restored.', ['Undo', () => { S = normalise(JSON.parse(snap)); save(); applyTheme(); render(); }], 15000); });
-  }).catch(() => toast('That file is not a planner backup. Choose a file named moonlit-planner, ending in .json.'));
+  }).catch(() => toast('That file is not a planner backup. Choose the backup you downloaded from Settings, ending in .json.'));
 }
 let installEvt; addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ui.view === 'settings') render(); });
 function viewSettings() {
