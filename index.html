@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="noel">
+<head>
+<meta charset="utf-8">
+<title>Moonlit planner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A magical planner for your days, habits and goals.">
+<meta name="theme-color" content="#dc9c93">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="ambient" aria-hidden="true"></canvas>
+<nav id="nav" aria-label="Pages"></nav>
+<main id="main" tabindex="-1"><noscript>This planner needs JavaScript turned on.</noscript></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="scene.js"></script>
+<script src="life.js"></script>
+<script src="nook.js"></script>
+<script src="pals.js"></script>
+<script src="studio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

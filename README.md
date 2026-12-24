@@ -1,0 +1,17 @@
+# Moonlit Planner
+
+A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, bingo, a watchlist, and a studio for languages, dance and guided routines. Five themes, from Enchanted Christmas to a plain black Midnight Café.
+
+## Use it
+
+Download the folder and open `index.html` in Edge or Chrome. There is nothing to install.
+
+## Make it yours
+
+- **Studio:** the pencil on a section changes its name and contents. "Add a section" makes a new one.
+- **Memory jars:** the pencil renames jars or adds more.
+- **Settings:** choose a theme, set daily aims and hide anything you do not use.
+
+## Your entries
+
+Everything you write stays in your own browser and is never sent anywhere. Clearing the browser's data erases it, so download a backup in Settings now and then. Never upload a backup file here: it holds your whole journal.
