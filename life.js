@@ -19,20 +19,20 @@ const NOTES = ['Begin with the smallest thing. It opens the door to the rest.', 
 const MEDALS = [['tasks', 'Tasks'], ['habits', 'Habits'], ['water', 'Water'], ['sleep', 'Sleep'], ['move', 'Movement'], ['read', 'Reading'], ['focus', 'Focus']];
 
 function lifeSaved(o, { str, num, isDay, isTime, arr, id }) {
-  const p = o.place || o.prayer || {}, c = o.cycle || {}, ok = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+  const p = o.place || o.prayer || {}, ok = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
   return {
     show: Object.fromEntries(Object.keys(EXTRAS).map(k => [k, (k === 'thank1' ? o.show?.thank1 ?? o.show?.thanks : o.show?.[k]) !== false])), sign: SIGNS[o.sign] ? o.sign : '', focusHabit: str(o.focusHabit, 40),
     vision: arr(o.vision).slice(0, 24).map(x => ({ id: id(x.id), title: str(x.title, 60), art: ARTS[x.art] ? x.art : 'home', img: ok(x.img) ? x.img : null })),
     supps: arr(o.supps).map(x => ({ id: id(x.id), name: str(x.name, 60) || 'Supplement', note: str(x.note, 40) })),
     quits: arr(o.quits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', since: isDay(x.since) ? x.since : today(), best: num(x.best, 0, 20000, 0), slips: num(x.slips, 0, 99999, 0) })),
     place: { lat: num(p.lat, -90, 90, null), lng: num(p.lng, -180, 180, null), city: str(p.city, 60) },
-    cycle: { len: num(c.len, 15, 60, 28), period: num(c.period, 1, 14, 5), starts: [...new Set((Array.isArray(c.starts) ? c.starts : []).filter(isDay))].sort().slice(-60) }
+    ...restSaved(o, { str, num, isDay, isTime, arr })
   };
 }
 function lifeDay(d, e, { str, isTime }) {
   for (const f of ['bed', 'wake']) if (isTime(d[f])) e[f] = d[f];
   const m = {}; for (const [k] of MEALS) if (d.meals?.[k]) m[k] = str(d.meals[k], 200); if (Object.keys(m).length) e.meals = m;
-  thanksSaved(d, e, str); for (const f of ['supps']) { const q = Object.fromEntries(Object.entries(d[f] || {}).filter(x => x[1] === true)); if (Object.keys(q).length) e[f] = q; }
+  restDay(d, e, { str }); thanksSaved(d, e, str); for (const f of ['supps']) { const q = Object.fromEntries(Object.entries(d[f] || {}).filter(x => x[1] === true)); if (Object.keys(q).length) e[f] = q; }
 }
 
 /* ---------- movement ---------- */
@@ -101,24 +101,6 @@ function visionBoard() {
 }
 
 const between = (a, b) => Math.round((date(b) - date(a)) / 864e5);
-function cycleInfo(k) {
-  const c = S.cycle, past = c.starts.filter(x => x <= k); if (!past.length) return null; const gaps = c.starts.slice(1).map((x, i) => between(c.starts[i], x)).filter(g => g >= 15 && g <= 60).slice(-6), len = gaps.length >= 2 ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : c.len;
-  const last = past.at(-1), n = between(last, k) + 1, ov = len - 14, ph = i => i <= c.period ? 'Period' : i >= ov - 5 && i <= ov + 1 ? 'Fertile' : i < ov - 5 ? 'Follicular' : 'Luteal'; return { len, n, ph, last, next: add(last, len), learned: gaps.length >= 2 };
-}
-function cycleCard() {
-  const k = ui.day, i = cycleInfo(k), side = h('button', { type: 'button', class: 'mini', id: 'cy-edit', onclick: cycleDialog }, 'Edit'), log = h('button', { type: 'button', class: 'mini', id: 'cy-log', onclick: e => { sparkle(e); undoable(`Period start saved for ${fmt(k, { month: 'long', day: 'numeric' })}.`, () => { S.cycle.starts = [...new Set([...S.cycle.starts.filter(x => Math.abs(between(x, k)) > 9), k])].sort(); }); } }, k === today() ? 'Period started today' : 'Period started this day');
-  if (!i) return card('Cycle', { side: h('button', { type: 'button', class: 'mini', onclick: () => hideExtra('cycle') }, 'Hide') }, h('p', { class: 'hint' }, 'Add the first day of your last period to see where you are in your cycle.'), h('div', { class: 'row' }, log, h('button', { type: 'button', class: 'mini', onclick: cycleDialog }, 'Choose a date')));
-  const late = i.n - i.len, m = Math.min(i.n, i.len);
-  return card('Cycle', { side }, s('svg', { class: 'cycle', viewBox: '-130 -130 260 260', role: 'img', 'aria-label': `Cycle day ${i.n}` }, Array.from({ length: i.len }, (_, q) => { const a = q / i.len * 2 * Math.PI, now = q + 1 === m; return s('g', { transform: `translate(${(Math.sin(a) * 108).toFixed(1)} ${(-Math.cos(a) * 108).toFixed(1)})` }, now && s('circle', { r: 14, class: 'beat' }), s('circle', { r: now ? 10 : q + 1 < m ? 7 : 5.5, class: { Period: 'cP', Follicular: 'cF', Fertile: 'cFe', Luteal: 'cL' }[i.ph(q + 1)] + (q + 1 > m ? ' ahead2' : ''), style: `--w:${q}` })); }),
-    s('text', { y: -22, class: 'clab' }, 'Day'), s('text', { y: 24, class: 'cnum' }, i.n), s('text', { y: 52, class: 'clab' }, late > 0 ? 'Later than usual' : i.ph(m))),
-    h('div', { class: 'keys' }, [['P', 'Period'], ['F', 'Follicular'], ['Fe', 'Fertile'], ['L', 'Luteal']].map(([c, n]) => h('span', {}, h('i', { class: 'k' + c }), n))), h('p', {}, late > 0 ? `Expected around ${fmt(i.next, { month: 'long', day: 'numeric' })}, ${plural(late, 'day')} ago.` : `Next expected around ${fmt(i.next, { month: 'long', day: 'numeric' })}.`), h('div', { class: 'row' }, log), h('p', { class: 'hint small' }, 'An estimate only. Please don’t use it as birth control.'));
-}
-function cycleDialog() {
-  dialog('Your cycle', (close, draw) => { const c = S.cycle, num = (f, l, a, b) => field(l, h('input', { type: 'number', min: a, max: b, value: c[f], onchange: e => { c[f] = clamp(Math.round(+e.target.value) || c[f], a, b); save(); render(); draw(); } })); return [
-    field('Add the first day of a period', h('input', { type: 'date', max: today(), onchange: e => { const v = e.target.value; if (v && v <= today()) { c.starts = [...new Set([...c.starts, v])].sort(); save(); render(); draw(); } } })), h('div', { class: 'grid2' }, num('len', 'Usual cycle, days', 15, 60), num('period', 'Usual period, days', 1, 14)),
-    c.starts.length > 0 && h('ul', { class: 'list' }, c.starts.slice().reverse().slice(0, 12).map(x => h('li', { class: 'task' }, h('span', { class: 'tx', style: 'flex:1' }, fmt(x, { day: 'numeric', month: 'long', year: 'numeric' })), iconBtn('x', 'Remove this date', () => { c.starts = c.starts.filter(y => y !== x); save(); render(); draw(); })))), h('p', { class: 'hint' }, 'With three or more dates it learns your own average. All of this stays on this device.'),
-    h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: () => { close(); hideExtra('cycle'); } }, 'Hide cycle'), h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]; });
-}
 
 /* ---------- breaking free ---------- */
 const ribbon = (n, on, cls = '') => s('svg', { class: 'medal ' + (on ? 'on ' : '') + cls, viewBox: '0 0 60 76', 'aria-hidden': 'true' }, s('path', { d: 'M18 4L30 34L42 4H54L38 44H22L6 4Z', class: 'rib' }), s('path', { d: 'M30 26L36 30L43 29L46 36L53 39L51 46L55 52L50 57L49 64L42 65L37 70L30 67L23 70L18 65L11 64L10 57L5 52L9 46L7 39L14 36L17 29L24 30Z', class: 'disc' }), s('circle', { cx: 30, cy: 48, r: 15, class: 'inner' }), s('text', { x: 30, y: 53, class: 'mn' }, n));
@@ -156,7 +138,7 @@ function glance() {
   if (shown('thanks') && !Object.keys(peek(today()).thanks || {}).length) out.push(['A thank-you', 'to start the day']); if (shown('supps') && left) out.push([plural(left, 'supplement'), 'still to take']); if (shown('quits') && q && q[0] > 0) out.push([plural(q[0], 'day') + ' free', q[1]]);
   const ny = today().slice(5) >= '11-01' && { date: `${+today().slice(0, 4) + 1}-01-01`, name: String(+today().slice(0, 4) + 1) }; for (const c of shown('counts') ? [nextCount()[0], ny] : []) if (c) { const n = between(today(), c.date); out.push([n ? plural(n, 'day') : 'Today', n ? 'until ' + c.name : c.name, 'home']); }
   if (shown('steps')) { const u = unplanned(monday(today())).length; if (u) out.push([plural(u, 'goal'), 'waiting for a small step', 'week']); }
-  if (resetDue()) out.unshift(['Weekly reset', 'ten quiet minutes', goReset]);
+  const cs = cycleSoon(); if (cs) out.push(cs); if (resetDue()) out.unshift(['Weekly reset', 'ten quiet minutes', goReset]);
   for (const { x, n } of soonDays().slice(0, 3)) if (n) out.unshift([plural(n, 'day'), 'until ' + dayTitle(x), () => specialDialog(x)]);
   if (needNote()) out.unshift(['One note', 'for your memory jars', '#jarnote']);
   const bk = backupChip(); if (bk) out.push(bk);
@@ -165,17 +147,17 @@ function glance() {
 
 /* ---------- the Care page ---------- */
 function viewCare() {
-  const k = ui.day, cols = [[bx('meals', mealCard), bx('supps', suppCard)], [bx('skin', skinCard), bx('quits', quitCard), bx('self', selfCard)], [bx('thanks', thanksCard), bx('medals', medalCard), bx('cycle', cycleCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const k = ui.day, night = bx('rhythm', rhythmCard), cyc = bx('cycle', cycleCard), cols = [[bx('meals', mealCard), bx('supps', suppCard)], [bx('skin', skinCard), bx('quits', quitCard), bx('self', selfCard)], [bx('thanks', thanksCard), bx('medals', medalCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Care'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'cpd' }), h('strong', {}, longDate(k)), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'cnd' }), k !== today() && h('button', { type: 'button', class: 'mini', onclick: () => go('care') }, 'Today'))),
-    cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : nothingCard()];
+    night, cols.length > 0 && h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))), cyc, !cols.length && !night && !cyc && nothingCard()];
 }
 function sleepCard() {
   const k = ui.day, d = peek(k), T2 = S.targets.sleep, wk = Array.from({ length: 7 }, (_, i) => add(k, i - 6)), v = d.sleep ?? 0, needle = s('g', { class: 'needle' }, s('circle', { cx: -84, r: 11 }), s('path', { d: 'M-81 -5A6 6 0 1 0 -79 4A5 5 0 0 1 -81 -5Z', class: 'cres' })), arc = s('path', { d: 'M-84 0A84 84 0 0 1 84 0', class: 'garc', pathLength: 100 });
   glide('sleep', clamp(v / 12, 0, 1), f => { needle.style.transform = `rotate(${f * 180}deg)`; arc.style.strokeDashoffset = 100 - f * 100; });
-  const nudge = (n, e) => { if (n > 0 && e) sparkle(e, 6); commit(() => { const y = day(k); y.sleep = clamp((y.sleep ?? T2 - (n > 0 ? n : 0)) + n, 0, 24); delete y.bed; delete y.wake; }); }, times = (f, val) => commit(() => { const y = day(k); if (val) y[f] = val; else delete y[f]; if (y.bed && y.wake) { let m = mins(y.wake) - mins(y.bed); if (m <= 0) m += 1440; y.sleep = Math.round(m / 6) / 10; } });
+  const nudge = (n, e) => { if (n > 0 && e) sparkle(e, 6); commit(() => { const y = day(k); y.sleep = clamp((y.sleep ?? T2 - (n > 0 ? n : 0)) + n, 0, 24); delete y.bed; delete y.wake; }); }, times = (f, val) => commit(() => setNight(k, f, val));
   const dial = s('svg', { class: 'gauge', viewBox: '-104 -100 208 116', 'aria-hidden': 'true' }, Array.from({ length: 25 }, (_, i) => s('path', { d: `M-98 0H-${i % 6 ? 94 : 91}`, transform: `rotate(${i * 7.5})`, class: 'gt' })), s('path', { d: 'M-84 0A84 84 0 0 1 84 0', class: 'gback' }), arc, needle, s('text', { y: -16, class: 'gnum' }, d.sleep == null ? '' : hours(d.sleep)), s('text', { y: 8, class: 'glab' }, d.sleep == null ? 'Not logged yet' : v >= T2 ? 'Well rested' : 'of sleep')); dragMoon(dial, needle, arc);
-  return card('Sleep', { class: 'sleepcard', side: h('span', { class: 'hint' }, 'Drag the moon') }, dial,
+  return card('Sleep', { class: 'sleepcard', side: shown('rhythm') ? h('button', { type: 'button', class: 'mini', id: 'toryth', onclick: () => { go('care'); $('.rhythm')?.scrollIntoView({ block: 'start' }); } }, 'Schedule') : h('span', { class: 'hint' }, 'Drag the moon') }, dial,
     h('div', { class: 'row between' }, iconBtn('minus', 'Half an hour less sleep', () => nudge(-.5), { id: 'sm' }), h('span', { class: 'hint' }, (l => `Aim ${hours(T2)}` + (l.length > 1 ? `, average ${hours(Math.round(l.reduce((a, b) => a + b, 0) / l.length * 10) / 10)}` : ''))(wk.map(q => peek(q).sleep).filter(q => q != null))), iconBtn('plus', 'Half an hour more sleep', e => nudge(.5, e), { id: 'sp' })),
-    h('div', { class: 'grid2' }, field('Bedtime', h('input', { type: 'time', id: 'bed', value: d.bed || '', onchange: e => times('bed', e.target.value) })), field('Wake up', h('input', { type: 'time', id: 'wake', value: d.wake || '', onchange: e => times('wake', e.target.value) }))),
+    h('div', { class: 'grid2' }, field('Bedtime', h('input', { type: 'time', id: 'bed', value: d.bed || '', onchange: e => times('bed', e.target.value) })), field('Wake up', h('input', { type: 'time', id: 'wake', value: d.wake || '', onchange: e => times('wake', e.target.value) }))), restedRow(k),
     h('div', { class: 'nights', role: 'img', 'aria-label': 'Sleep over seven nights: ' + wk.map(q => `${fmt(q, { weekday: 'short' })} ${peek(q).sleep == null ? 'none' : hours(peek(q).sleep)}`).join(', ') }, wk.map((q, i) => h('span', {}, h('i', { style: `height:${clamp((peek(q).sleep || 0) / Math.max(10, T2) * 100, 3, 100)}%;--i:${i}`, class: (peek(q).sleep || 0) >= T2 ? 'on' : '' }), h('small', {}, DAYS[dow(q)][0])))));
 }

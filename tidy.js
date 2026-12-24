@@ -7,7 +7,7 @@ Object.assign(EXTRAS, {
   ysky: 'Star map', yday: 'The day you picked', ysofar: 'So far', ylines: 'Your lines', heat: 'Consistency', mhab: 'Month of habits', yback: 'Month in numbers'
 });
 const SECTS = {
-  Today: 'top habits focusc list glance quote jars water mood sleep line joy pins thank1 dump body close tomorrow sky stars week peek', Week: 'steps tray cal wstats rings review reset mcal maims mgrow mback', Journal: 'good3 moodcal letters jall jpast jkeep', Reflect: 'asks loves', Care: 'meals supps skin quits self thanks medals cycle',
+  Today: 'top habits focusc list glance quote jars water mood sleep line joy pins thank1 dump body close tomorrow sky stars week nowon peek', Week: 'steps tray cal wstats rings review reset mcal maims mgrow mback', Journal: 'good3 moodcal letters jall jpast jkeep', Reflect: 'asks loves', Care: 'rhythm meals supps skin quits self thanks medals cycle',
   Home: 'money pots wants shop trips special counts notes', Studio: 'projects work skills', Nook: 'library watch tree songs breathe sketch trophies', Goals: 'yboard season balance bingo vision map', Focus: 'sounds flen', Year: 'ysky yday ysofar ylines gallery heat mhab yback', Everywhere: 'pal fill'
 };
 const cornerOf = k => k.startsWith('c:') && S.corners.find(c => c.id === k.slice(2));
@@ -23,6 +23,7 @@ function tidyMode(on) { ui.tidy = on; if (on) { ui.deco = ui.bedit = false; } re
 function tidyPage(main) {
   main.querySelectorAll('.col').forEach(c => { if (!c.children.length) c.remove(); });
   main.querySelectorAll('.cols:not(.care),.three3,.goalcols,.jcols,.yearcols,.monthtop').forEach(c => { if (c.children.length) c.dataset.n = c.children.length; else c.remove(); });
+  Flow.lay(main, ui.enter);
   if (!canTidy(ui.view)) { ui.tidy = false; return; }
   if (!ui.tidy) {
     const at = main.querySelector('.head') || main.querySelector('.striprow') || main.querySelector('.focus') || main;

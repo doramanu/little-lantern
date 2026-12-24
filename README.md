@@ -18,8 +18,11 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Late nights:** until 4 am you are still on the day before. Change that hour in Settings.
 - **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
 - **Dream map:** "New board" opens an endless page for free-hand drawing, mirror patterns, shapes, notes and arrows. "Draw on this map" starts from your map.
-- **Journal pages:** "Decorate" adds stickers, tape, paper, cut-out letters and your own pictures. Drag a sticker to move it, or pull its corner to size and turn it.
-- **Your year as a book:** on the Journal page, flip through your year as a linen vision book or a scrapbook. Choose what goes in, download it as one file that still turns its pages, or print it as a PDF. Locked, hidden and sealed letters stay out.
+- **Journal pages:** "Decorate" adds stickers, tape, paper, cut-out letters and your own pictures. Drag a sticker to move it, or pull its corner to size and turn it. Letters and notes can be decorated too, with papers, frames, inks, freehand drawing and one-tap looks.
+- **Your year as a book:** on the Journal page, flip through your year as a linen vision book or a scrapbook. Choose what goes in, download it as one file that still turns its pages, or print it as a PDF. "Edit pages" adds your own pages, moves or hides them, and decorates each one. "Style" changes the whole book. The words in locked, hidden and sealed letters stay out.
+- **Origami stars:** write a note inside a star, then keep it in a jar or stick it in your journal. Sealed letters can be stuck in too. You choose whether they show in the book.
+- **Bingo:** every square can have an emoji, and a cross lands on it when it is done.
+- **Sleep and cycle:** a bedtime to aim for, naps, dreams and what the evening was like. The cycle has its own calendar and never goes in the year book.
 - **Edit page:** put away any box and bring it back with one tap. Holding a box starts it too. What you wrote in it is kept.
 - **Special days:** birthdays and anniversaries come back every year, early enough to find a gift.
 - **Views:** press View on Today for a koi pond, flower meadow, lantern lake or reef. It follows your cursor and the time of day, and your habits grow in it.
@@ -29,11 +32,11 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Notes wall:** pin a note to see it on Today.
 - **Slim menu:** the small arrow by the lantern.
 - **Weekly reset:** from the Week page, look back, sort what is still open and choose one small step for next week.
-- **Letters:** to your future self, "Open when…", or to someone. Decorate the page, choose the envelope and seal, then keep it open, seal it until a day, or lock it with a password. A locked letter is encrypted, so a forgotten password cannot be recovered.
-- **Reflect:** question books such as Goodbye 2026, My birthday, Self growth and Self love. Change any question, or make your own book. What I love most lives here too.
+- **Letters:** to your future self, "Open when…", or to someone. Decorate the page, choose the envelope and seal, then keep it open, seal it until a day, or lock it with a password. A locked letter is encrypted. When you lock it, you can add a question only you can answer and keep a spare key. Without the password, the answer or the key, nobody can open it.
+- **Reflect:** question books such as Goodbye 2026, My birthday, Self growth and Self love. Add more, such as What the ocean told me, or one your friends fill in about you. Change any question, or make your own book. What I love most lives here too.
 - **Home:** shopping lists, trips with packing and plans, and drawings that colour in as you save.
 - **Skincare:** morning and evening steps on the Care page, and a reminder when an opened product is past its time.
-- **Watchlist:** choose the categories you watch, or add your own. Only those appear.
+- **Watchlist:** choose the categories you watch, or add your own. Only those appear. The board on top counts what you watched this week, month or year.
 - **Tab:** as you type, a pale ending appears when the planner knows it. Tab fills it in.
 - **Covers and Spotify:** both are off until you switch them on, because they use the internet.
 - **Month:** press Month on the Week page for a word, three things to do and a look back.
