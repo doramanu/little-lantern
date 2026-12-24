@@ -303,3 +303,11 @@ html[data-theme=noel] .bn:not(.vbn) .ostring path{stroke:#ffe9c4}
 @media(max-width:640px){.vbnew{padding:22px 14px}.vbnew .row{display:grid;width:100%}.vbedit .vbtools{margin:0}}
 .vision>header .choice,.vbtools .choice{width:max-content;max-width:100%;flex:none}.vision>header .choice button,.vbtools .choice button{flex:none;white-space:nowrap;padding-inline:15px}.vbnew .row button{justify-content:center;text-align:center}
 [id^=auto-]{min-width:max-content;padding-inline:12px!important}
+
+dialog.quick{max-height:calc(84dvh - 14px)}@media(max-height:560px){dialog.quick{margin-top:14px;max-height:calc(100dvh - 28px)}}
+.mhead9{flex-wrap:nowrap}.rhnight input[type=time]{font-size:16px}
+.card>.hint+.row,.card>.hint+.choice,.card>.choice+.hint,.card>.chips+.hint{margin-top:10px}
+@media(pointer:coarse){.lines button{min-height:36px}html .partseg .choice button,html .partseg button{min-height:36px!important}}
+
+html.wall9,.wall9 body{height:100%;overflow:hidden;scrollbar-gutter:auto;cursor:default;user-select:none}.wall9 :is(#nav,#toast,#lamp){display:none!important}.wall9 main{max-width:none!important;width:100vw;height:100vh;margin:0!important;padding:0!important}html.wall9 .fstage{height:100vh!important;width:100vw;margin:0!important;mask:none!important}html.wall9 .fon #time{text-align:center}
+.wallc a.mini{display:inline-flex;align-items:center;text-decoration:none;color:inherit}.wallc select{width:min(320px,100%)}

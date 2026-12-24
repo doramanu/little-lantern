@@ -128,6 +128,8 @@ async function pinHash(text, salt) {
 }
 const tidyCode = v => v.toUpperCase().replace(/[^A-Z0-9]/g, '');
 const spareCode = () => { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + a[x % a.length]).join(''); };
+// With no PIN and no code the only way in is a fresh start, so say plainly what comes back and what does not.
+const lostBoth = () => 'Nothing else opens this copy. ' + (S.drive.on ? `Your planner is also in your Google Drive${S.drive.who ? ` (${S.drive.who})` : ''}. Clear this website’s data in your browser settings, open the planner again and sign in there.${S.sealed ? ' It will ask for your backup password.' : ''} Anything written since the last sync is lost.` : 'If you have a backup file, clear this website’s data in your browser settings, open the planner again and choose that file. Without a backup, clearing erases everything, so look for the code first.');
 let lastTouch = Date.now(), wrong = 0, waitTill = 0;
 for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true, capture: true });
 setInterval(() => { if (typeof S === 'object' && S?.lock?.away && !ui.locked && Date.now() - lastTouch > S.lock.away * 60000) lockNow(); }, 5000);
@@ -146,7 +148,7 @@ function lockNow(then) {
   };
   const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, lantern('locklan'), h('h2', { class: 'script' }, planner()),
     h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare ? 'text' : 'numeric', maxlength: spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
-    h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'))); };
+    h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'), spare && h('button', { type: 'button', class: 'link', id: 'lk-lost', onclick: () => tell(lostBoth()) }, 'I lost the code too'))); };
   dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked', closedby: 'none', onkeydown: e => { if (e.key === 'Escape') e.preventDefault(); } }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();
 }
 function pinDialog() {
