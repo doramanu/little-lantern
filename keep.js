@@ -136,9 +136,9 @@ for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']
 setInterval(() => { if (typeof S === 'object' && S?.lock?.away && !ui.locked && Date.now() - lastTouch > S.lock.away * 60000) lockNow(); }, 5000);
 function lockNow(then) {
   if (S.lock?.v && (!S.vs[S.lock.v] || !S.va)) { S.lock = null; save(); }   // its key was given up on another device
-  if (!S.lock || ui.locked) return; shutKeys(); ui.locked = true; $('#main').replaceChildren(); $('#nav').replaceChildren(); $('#toast').replaceChildren(); document.body.classList.add('locked');
+  if (!S.lock || ui.locked) return; shutKeys(); ui.locked = true; if (isMine()) applyTheme(); $('#main').replaceChildren(); $('#nav').replaceChildren(); $('#toast').replaceChildren(); document.body.classList.add('locked');
   let dlg, val = '', busy = false, spare = false, note = '';
-  const open = () => { ui.locked = false; wrong = 0; lastTouch = Date.now(); document.body.classList.remove('locked'); dlg.close(); dlg.remove(); render(); then?.(); };
+  const open = () => { ui.locked = false; wrong = 0; lastTouch = Date.now(); document.body.classList.remove('locked'); dlg.close(); dlg.remove(); if (isMine()) applyTheme(); render(); then?.(); };
   const tell = t => { note = t; $('#lk-n').textContent = t; };
   const attempt = async () => {
     if (busy) return; if (!S.lock) return open(); if (Date.now() < waitTill) return tell(`Too many tries. Wait ${Math.ceil((waitTill - Date.now()) / 1000)} seconds.`); const one = S.lock.v, v = spare ? tidyCode(val) : val; if (!v) return; busy = true; let ok = false; if (one) tell('Opening…');

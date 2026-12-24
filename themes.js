@@ -75,7 +75,7 @@ const VARS = ['--px', '--neon', '--gold', '--on-gold', '--acc2', '--on-acc2', '-
 // Puts the chosen colours on the page. Returns what the moving background needs.
 function dressUp() {
   const el = document.documentElement, th = S.theme, eve = wantsDark(), st = el.style, own = S.tint[th] && shadeOf(th) !== SHADES[th][0][2]; VARS.forEach(v => st.removeProperty(v)); neonFilters();
-  el.toggleAttribute('data-pic', th in WORLDS); el.toggleAttribute('data-pixel', isPixel()); el.toggleAttribute('data-new', NEWWORLDS.includes(th)); el.toggleAttribute('data-eve', eve); el.toggleAttribute('data-dark', eve && th === 'noel'); el.toggleAttribute('data-acc', !!own && !isPixel()); el.dataset.pal = palNow();
+  el.toggleAttribute('data-pic', th in WORLDS); el.toggleAttribute('data-pixel', isPixel()); el.toggleAttribute('data-new', NEWWORLDS.includes(th) || isMine(th)); el.toggleAttribute('data-mine', isMine(th)); el.toggleAttribute('data-eve', eve); el.toggleAttribute('data-dark', eve && th === 'noel'); el.toggleAttribute('data-acc', !!own && !isPixel()); el.dataset.pal = palNow();
   let px = '', far = null;
   if (isPixel()) { px = readable(shadeOf(th), '#0a100e', 7); st.setProperty('--px', px); st.setProperty('--neon', neonOf(th) === 'none' ? 'brightness(1)' : neonOf(th)); far = [blend('#060a09', px, .03), blend('#060a09', px, .07), rgb(px).join()]; }
   else {
@@ -83,6 +83,7 @@ function dressUp() {
     if (th === 'paper') { const t = toneOf(); page = eve ? blend('#14161c', t, .02) : t; face = eve ? blend('#1d2028', t, .03) : lum(t) > .3 ? blend(t, '#ffffff', .62) : blend(t, '#ffffff', .06); st.setProperty('--bg', page); st.setProperty('--card', face); st.setProperty('--solid', face); far = [blend(page, '#ffffff', eve ? 0 : .25), page, '120,150,210']; el.toggleAttribute('data-darktone', !eve && lum(t) <= .3); } else el.removeAttribute('data-darktone');
     if (own || th === 'paper') { const a = readable(shadeOf(th), page), b = readable(shadeOf(th), face); st.setProperty('--gold', a); st.setProperty('--on-gold', inkOn(a)); st.setProperty('--acc2', b); st.setProperty('--on-acc2', inkOn(b)); }
   }
+  if (isMine(th)) return ownLook(eve);
   return { eve, far, px: px && rgb(px).join(), key: [th, eve, px, far].join('|') };
 }
 
@@ -109,6 +110,7 @@ function swatches(id, list, cur, pick, label) {
     h('label', { class: 'sw9 swown' + (own ? ' on' : '') }, h('input', { type: 'color', id: id + '-pick', value: own ? cur : list[0][2], 'aria-label': label + ', your own', onchange: e => pick(e.target.value) }), h('span', {}, 'Your own')));
 }
 function shadeBox(id = 'sh') {
+  if (isMine()) { const t = mineOf(); return h('div', { class: 'shadebox' }, h('h3', { class: 'sh3' }, 'Your own theme'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', id: id + '-mk', onclick: e => { e.stopPropagation(); e.target.closest('dialog')?.close(); makerDialog(t); } }, icon('dye'), 'Change photo and colours'))); }
   const th = S.theme, again = v => { setShade(th, v === SHADES[th][0][0] ? '' : v); };
   return h('div', { class: 'shadebox' }, h('h3', { class: 'sh3' }, isPixel() ? 'Neon colour' : th === 'paper' ? 'Ink colour' : 'Accent colour'), swatches(id, SHADES[th], S.tint[th], again, isPixel() ? 'Neon colour' : 'Accent colour'),
     th === 'paper' && [h('h3', { class: 'sh3' }, 'Paper colour'), swatches(id + 't', PAPERTONES, S.tone, v => { S.tone = v; save(); applyTheme(); render(); }, 'Paper colour')],
@@ -142,7 +144,7 @@ const FOCUSLIVE = { noel: () => {
 } };
 const focusLive = (th, w) => FOCUSLIVE[th] && s('svg', { class: 'flive', viewBox: `0 0 ${w} 941`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, FOCUSLIVE[th]());
 function focusStage(title, dial, row) {
-  const th = S.theme, g = FOCUSPICS[th]; if (title.textContent.length > 12) title.classList.add('longt'); if (!g && !BACKDROP.includes(th)) return [critterLayer(941, true), title, dial, row];
+  const th = S.theme, g = FOCUSPICS[th]; if (title.textContent.length > 12) title.classList.add('longt'); if (isMine(th)) { const t = mineOf(); return h('div', { class: 'fstage fback own9' }, ownPhoto(t, 'fpic'), h('div', { class: 'fveil' }), critterLayer(941, true), title, dial, row); } if (!g && !BACKDROP.includes(th)) return [critterLayer(941, true), title, dial, row];
   if (!g) return h('div', { class: 'fstage fback' }, h('img', { class: 'fpic', src: `art/${th}.webp`, alt: '', draggable: 'false' }), h('div', { class: 'fveil' }), critterLayer(941, true), title, dial, row);
   const [w, x, y, r, o] = g; return h('div', { class: 'fstage fon', style: `--w:${w};--x:${x};--y:${y};--r:${r};--o:${o}` }, h('div', { class: 'fin' }, h('img', { class: 'fpic', src: `art/f-${th}.webp`, alt: '', draggable: 'false' }), focusLive(th, w), critterLayer(941, true), h('div', { class: 'fveil' }), title, dial, row));
 }

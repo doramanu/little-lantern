@@ -16,6 +16,7 @@ const brand = () => h('div', { class: 'brand' }, lantern(), h('span', {}, 'Littl
 
 /* ---------- the scene: a still picture with moving parts laid exactly over it ---------- */
 function pictureScene() {
+  if (isMine()) return ownScene(mineOf());
   const th = S.theme, w = WORLDS[th] && worldPic(th); if (!w) return h('div', { class: 'bscene plainb', 'aria-hidden': 'true' });
   const r = rnd(91), D = n => `--d:${(-n).toFixed(1)}s`, c = (x, y, q, cls, st) => s('circle', { cx: x, cy: y, r: q, class: cls, style: st }), p = (d, cls, st) => s('path', { d, class: cls, style: st }), many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
   const steam = (x, y, z = 1) => s('g', { transform: `translate(${x} ${y}) scale(${z})` }, many(3, i => p('M0 0C-7-10 7-18 0-30C-6-40 5-46 1-56', 'wsteam', D(i * 1.3) + `;--x:${(i - 1) * 7}px`)));
@@ -45,10 +46,11 @@ function coloursDialog() {
   dialog(THEMES[S.theme], (close, draw) => { const box = h('div', { class: 'coldlg' }, shadeBox('ds'), eveBox('de')); const redo = e => { const id = e.target.closest?.('button,input')?.id; if (id) setTimeout(() => { draw(); document.getElementById(id)?.focus(); }, 0); }; box.addEventListener('click', e => { if (e.target.closest('button')) redo(e); }); box.addEventListener('change', redo); return [box, h('div', { class: 'row end' }, Steps.pair('cd', () => { applyTheme(); draw(); }), h('span', { class: 'grow9' }), h('button', { type: 'button', class: 'mini', onclick: () => { close(); themeDialog(); } }, 'Choose another theme'), h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]; });
 }
 function themeDialog() {
-  setTimeout(paintThumbs, 60); dialog('Choose your world', close => [themePick(S.theme, k => { close(); changeTheme(k, () => { save(); render(); }); }), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))], 'wide');
+  setTimeout(paintThumbs, 60); dialog('Choose your world', close => [themePick(S.theme, k => { close(); changeTheme(k, () => { save(); render(); }); }, () => { close(); makerDialog(); }), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))], 'wide');
 }
 // Small pictures for the theme picker.
 function worldThumb(k, cv, done) {
+  if (isMine(k)) return ownThumb(k, cv, done);
   const pix = isPixel(k); cv.style.filter = neonOf(k); const c = cv.getContext('2d'), W = cv.width, H = cv.height, tone = k === 'paper' && toneOf(), bar = pix ? '#070c0a' : { book: '#0d2a22', coast: '#f1f4f2', alpine: '#040b26', garden: '#1a1230', ink: '#ffffff', paper: tone, dear: '#fdeedd', cloud: '#e6f0fc', academy: '#f1e0c6', hollow: '#5b3f7e', treat: '#2b2019', wish: '#fbe3e8', hour: '#0b0708', sunny: '#fdeec4', noel: '#f6d9c2', lagoon: '#1c2478' }[k], card = pix ? '#0c1410' : { book: '#f0e0c4', coast: '#e6f5f2', alpine: '#1a2c5e', garden: '#2a1f3d', ink: '#ffffff', paper: tone && blend(tone, '#ffffff', .62), dear: '#fff5e9', cloud: '#fbfcff', academy: '#f9ecd6', hollow: '#fdf0d8', treat: '#fdecd0', wish: '#fff8f4', hour: '#160e0f', sunny: '#fffaf0', noel: '#fffaf0', lagoon: '#15175a' }[k], line = pix ? '#b6f52c' : S.tint[k] && WORLDS[k] !== undefined ? shadeOf(k) : { paper: shadeOf('paper'), ink: '#111111', dear: '#850b22', cloud: '#7fa8de', academy: '#a67a2c', hollow: '#c4500f', treat: '#c4480c', wish: '#e59aac', hour: '#a11420', sunny: '#efc964', noel: '#a5172f', lagoon: '#8fb0f5' }[k];
   const rest = () => { c.fillStyle = { coast: '#d3eae9' }[k] || bar; c.fillRect(0, H * .56, W, H * .44); c.fillStyle = card; for (let i = 0; i < 3; i++) { c.beginPath(); c.roundRect(W * (.05 + i * .31), H * .64, W * .28, H * .3, 6); c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = 1.5; c.stroke(); } } done(); };
   if (!WORLDS[k] && k !== 'lagoon' && k !== 'noel') { c.fillStyle = bar; c.fillRect(0, 0, W, H); c.fillStyle = '#17181c'; c.font = `700 ${H * .17}px Constantia,Georgia,serif`; c.fillText('Good morning', W * .06, H * .3); c.fillStyle = line; c.fillRect(W * .06, H * .4, W * .42, 3); return rest(); }

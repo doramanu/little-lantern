@@ -433,19 +433,25 @@ const Scene = (() => {
   const FARE = { cloud: ['#16223f', '#0c1428', '150,190,255'], academy: ['#161c34', '#0c1020', '255,190,96'], hollow: ['#22123a', '#120920', '255,150,60'], treat: ['#15100d', '#0b0807', '255,140,50'], wish: ['#2f1420', '#1d0b14', '255,170,150'], hour: ['#070405', '#020101', '255,50,40'], sunny: ['#2f1d0d', '#1d1207', '255,200,100'], book: ['#0a1f19', '#04100c', '255,180,90'], garden: ['#100a20', '#090513', '170,120,240'], coast: ['#13263f', '#081424', '255,226,160'], alpine: ['#050a20', '#02040f', '255,180,90'], ink: ['#0d0d0d', '#0d0d0d', '255,255,255'], dear: ['#33101b', '#1c070e', '240,120,130'] }, lit = {};
   let look = {};
   const far = () => look.far || (look.eve && FARE[theme]) || FAR[theme], soft = () => theme === 'coast' && !look.eve;
-  function world(c) { const [a, b, g] = far(); c.fillStyle = vgrad(c, 0, H, [[0, a], [1, b]]); c.fillRect(0, 0, W, H); if (theme !== 'ink' && theme !== 'paper') { glow(c, W * .9, H * .85, W * .32, g, soft() ? .5 : .1); glow(c, W * .35, H * .2, W * .4, g, soft() ? .4 : .06); } }
-  let floats = [];
+  function world(c) { const [a, b, g] = far(); c.fillStyle = vgrad(c, 0, H, [[0, a], [1, b]]); c.fillRect(0, 0, W, H); if (theme === 'own' && look.pic) return ownWorld(c); if (theme !== 'ink' && theme !== 'paper') { glow(c, W * .9, H * .85, W * .32, g, soft() ? .5 : .1); glow(c, W * .35, H * .2, W * .4, g, soft() ? .4 : .06); } }
+  let floats = []; const isOwn = () => theme === 'own', themeNow = () => theme;
+  // Your own photo behind the pages, under a veil of the page colour so words stay readable.
+  function ownWorld(c) {
+    c.imageSmoothingQuality = 'high'; if (look.bk === 'clear') cover9(c, look.pic, 0, 0, W, H, look.x, look.y); else { let from = look.pic, x = look.x, y = look.y; for (const n of [220, 64, 200]) { const q = document.createElement('canvas'); q.width = n; q.height = Math.max(1, Math.round(n * H / W)); const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; cover9(g, from, 0, 0, q.width, q.height, x, y); from = q; } c.drawImage(from, 0, 0, W, H); }
+    c.globalAlpha = look.veil[1]; c.fillStyle = look.veil[0]; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
+  }
   // Little lanterns drift up behind the cards, with rain, snow or fireflies to match the picture.
   function drawWorld(c, dt, t) {
+    const own = isOwn(), theme = own ? look.as : themeNow(), tint = look.tint;
     c.lineCap = 'round'; for (const m of motes) {
       if (look.px) { m.y -= dt * 14 * m.s; m.x += dt * Math.sin(t * .5 + m.p) * 8; if (m.y < -12) { m.y = H + 12; m.x = Math.random() * W; } const q = 3 * Math.round(1 + m.z * 1.6); c.globalAlpha = .12 + .5 * (Math.sin(t * m.s * 1.6 + m.p) > 0 ? 1 : .3); c.fillStyle = `rgb(${look.px})`; c.fillRect(Math.round(m.x / 3) * 3, Math.round(m.y / 3) * 3, q, q); c.globalAlpha = 1; }
       else if (theme === 'dear' || theme === 'hollow' || theme === 'treat' || theme === 'wish') petalMote(c, m, dt, t);
       else if (theme === 'cloud') { m.y += dt * 150 * m.s; if (m.y > H + 20) { m.y = -20; m.x = Math.random() * W; } c.strokeStyle = look.eve ? 'rgba(170,205,255,.22)' : 'rgba(90,140,205,.20)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x, m.y - 12 * m.z); c.stroke(); }
-      else if (theme === 'book') { m.y += dt * 620 * m.s; m.x -= dt * 26; if (m.y > H + 30) { m.y = -30; m.x = Math.random() * (W + 60); } c.strokeStyle = `rgba(200,225,215,${(.10 + m.z * .12).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + 1, m.y - 20 * m.z); c.stroke(); }
-      else if (theme === 'alpine') { m.y += dt * 30 * m.s; m.x += dt * Math.sin(t * .6 + m.p) * 14; if (m.y > H + 10) { m.y = -10; m.x = Math.random() * W; } c.fillStyle = `rgba(255,255,255,${(.25 + m.z * .45).toFixed(2)})`; c.beginPath(); c.arc(m.x, m.y, 1 + m.z * 2, 0, 7); c.fill(); }
+      else if (theme === 'book') { m.y += dt * 620 * m.s; m.x -= dt * 26; if (m.y > H + 30) { m.y = -30; m.x = Math.random() * (W + 60); } c.strokeStyle = `rgba(${tint || '200,225,215'},${(.10 + m.z * .12).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + 1, m.y - 20 * m.z); c.stroke(); }
+      else if (theme === 'alpine') { m.y += dt * 30 * m.s; m.x += dt * Math.sin(t * .6 + m.p) * 14; if (m.y > H + 10) { m.y = -10; m.x = Math.random() * W; } c.fillStyle = `rgba(${tint || '255,255,255'},${(.25 + m.z * .45).toFixed(2)})`; c.beginPath(); c.arc(m.x, m.y, 1 + m.z * 2, 0, 7); c.fill(); }
       else if (theme === 'hour' || theme === 'sunny' || theme === 'garden' || theme === 'coast' || theme === 'academy' || (look.eve && theme !== 'ink')) { m.a += dt * Math.sin(t * .4 + m.p); m.x += Math.cos(m.a) * 9 * m.s * dt; m.y += Math.sin(m.a) * 9 * m.s * dt - 3 * dt; if (m.y < -20) m.y = H + 20; if (m.x < -30) m.x = W + 30; if (m.x > W + 30) m.x = -30; c.globalAlpha = .1 + .7 * Math.pow(.5 + .5 * Math.sin(t * m.s * 1.4 + m.p), 2); const r = 22 * m.z; c.drawImage(sprite(m.col), m.x - r, m.y - r, r * 2, r * 2); c.globalAlpha = 1; }
     }
-    if (look.px) return; const n = theme === 'ink' ? 'mono' : lanOf(theme), im = lit[n] ||= Object.assign(new Image(), { src: `art/lantern-${n}.webp` }); if (!im.complete || !im.naturalWidth) return;
+    if (look.px) return; const n = theme === 'ink' ? 'mono' : own ? lanOf(S.theme) : lanOf(theme), im = lit[n] ||= Object.assign(new Image(), { src: `art/lantern-${n}.webp` }); if (!im.complete || !im.naturalWidth) return;
     if (!floats.length) floats = Array.from({ length: W < 700 ? 3 : 7 }, (_, i) => ({ x: Math.random(), y: Math.random() * 1.2, z: .35 + Math.random() * .5, p: i * 2.1 }));
     for (const f of floats) { f.y -= dt * (.012 + f.z * .012); if (f.y < -.15) { f.y = 1.12; f.x = Math.random(); } const s = 74 * f.z, x = f.x * W + Math.sin(t * .35 + f.p) * 26, y = f.y * H; c.globalAlpha = theme === 'ink' || theme === 'paper' ? .5 : .85; if (theme !== 'ink') { const r = s * 1.3; c.drawImage(sprite('255,190,110'), x - r, y - r + s * .3, r * 2, r * 2); } c.drawImage(im, x - s / 2, y - s / 2, s, s); }
     c.globalAlpha = 1;
@@ -473,7 +479,7 @@ const Scene = (() => {
   }
   function drawAmbient(c, dt, t) {
     c.clearRect(0, 0, W, H);
-    const own = { noel: drawNoel, bubble: (a, b, d) => orbs(a, b, d, 13, 6), frost: drawFrost, ember: drawEmber, lagoon: drawLagoon, sakura: drawSakura, book: drawWorld, garden: drawWorld, coast: drawWorld, alpine: drawWorld, paper: drawWorld, ink: drawWorld, dear: drawWorld, cloud: drawWorld, academy: drawWorld, hollow: drawWorld, quest: drawWorld, treat: drawWorld, wish: drawWorld, hour: drawWorld, sunny: drawWorld }[theme]; if (own) return own(c, dt, t);
+    const own = { noel: drawNoel, bubble: (a, b, d) => orbs(a, b, d, 13, 6), frost: drawFrost, ember: drawEmber, lagoon: drawLagoon, sakura: drawSakura, book: drawWorld, garden: drawWorld, coast: drawWorld, alpine: drawWorld, paper: drawWorld, ink: drawWorld, dear: drawWorld, cloud: drawWorld, academy: drawWorld, hollow: drawWorld, quest: drawWorld, treat: drawWorld, wish: drawWorld, hour: drawWorld, sunny: drawWorld, own: drawWorld }[theme]; if (own) return own(c, dt, t);
     for (const m of motes) {
       if (theme === 'rose') {
         m.y += dt * 22 * m.s; m.x += dt * Math.sin(t * .7 + m.p) * 18; if (m.y > H + 20) { m.y = -20; m.x = Math.random() * W; }
@@ -509,7 +515,7 @@ const Scene = (() => {
   let still = false;   // rests while something covers the whole page
   const rest = v => { still = v; start(); };
   function start() { const want = motion && !document.hidden && !still; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } if (!want) running = false; }
-  const PAINT = { noel, bubble, sakura, lagoon, frost, ember, rose: garden, forest, cloud: world, academy: world, hollow: world, quest: world, treat: world, wish: world, hour: world, sunny: world, book: world, garden: world, coast: world, alpine: world, paper: world, ink: world, dear: world };
+  const PAINT = { noel, bubble, sakura, lagoon, frost, ember, rose: garden, forest, cloud: world, academy: world, hollow: world, quest: world, treat: world, wish: world, hour: world, sunny: world, book: world, garden: world, coast: world, alpine: world, paper: world, ink: world, dear: world, own: world };
   // Depth: the picture leans a little toward the pointer.
   let px = 0, py = 0, sx = 0, sy = 0, lastTrail = [0, 0];
   function lean() { sx += (px - sx) * .06; sy += (py - sy) * .06; bg.style.transform = `scale(1.035) translate(${(-sx * 11).toFixed(2)}px,${(-sy * 7).toFixed(2)}px)`; amb.style.transform = `scale(1.035) translate(${(-sx * 22).toFixed(2)}px,${(-sy * 14).toFixed(2)}px)`; }
@@ -530,7 +536,7 @@ const Scene = (() => {
     init(a, b, c) { bg = a; amb = b; fx = c; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (Math.abs(innerWidth - W) > 1 || Math.abs(innerHeight - H) > 120) paint(); }, 160); }); document.addEventListener('visibilitychange', start);
       addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; py = e.clientY / innerHeight * 2 - 1; if (!motion || e.pointerType === 'touch' || Math.hypot(e.clientX - lastTrail[0], e.clientY - lastTrail[1]) < 46) return; lastTrail = [e.clientX, e.clientY]; const L = LOOK[theme].burst; sparks.push({ x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 26, vy: 16 + Math.random() * 18, r: 5 + Math.random() * 6, ttl: .9, life: 1, col: L[Math.floor(Math.random() * 3)] }); }, { passive: true }); },
     thumb, rest,
-    set(t, m, k = {}) { const re = t !== theme || !W || k.key !== look.key; look = k; if (k.px) LOOK[t] = { n: 34, cols: [k.px, k.px], burst: [k.px, '255,255,255', k.px] }; theme = LOOK[t] ? t : 'paper'; if (re) floats = []; motion = m; if (!m && bg) bg.style.transform = amb.style.transform = ''; if (re) paint(); start(); },
+    set(t, m, k = {}) { const re = t !== theme || !W || k.key !== look.key; look = k; if (t === 'own') LOOK.own = k.look; if (k.px) LOOK[t] = { n: 34, cols: [k.px, k.px], burst: [k.px, '255,255,255', k.px] }; theme = LOOK[t] ? t : 'paper'; if (re) floats = []; motion = m; if (!m && bg) bg.style.transform = amb.style.transform = ''; if (re) paint(); start(); },
     burst(x, y, n = 12) {
       if (!motion) return; const L = LOOK[theme].burst;
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 40 + Math.random() * 130; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, r: 7 + Math.random() * 12, ttl: .7 + Math.random() * .8, life: 1, col: L[i % L.length] }); }

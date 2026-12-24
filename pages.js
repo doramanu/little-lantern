@@ -6,7 +6,7 @@ function pagesSaved(o, { str, arr, id }) {
   const m = {}; for (const [k, v] of Object.entries(o.months || {})) if (/^\d{4}-(0[1-9]|1[0-2])$/.test(k) && v && typeof v === 'object') m[k] = { word: str(v.word, 120), aims: arr(v.aims).slice(0, 12).map(x => ({ id: id(x.id), text: str(x.text, 200) || 'Aim', done: !!x.done })), good: str(v.good, 2000), learn: str(v.learn, 2000), next: str(v.next, 2000) };
   const q = o.mt || {};
   const was = (d, i) => q.v !== 3 && !(q.v === 2 && i === 7) && WASMONTHS[i]?.includes(q.map?.[i]) ? d : null;
-  return { months: m, mt: { v: 3, on: o.mt ? q.on !== false : !!o.days, map: MONTHWORLDS.map((d, i) => was(d, i) || (String(q.map) !== OLDMONTHS && Object.hasOwn(THEMES, q.map?.[i]) ? q.map[i] : d)), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
+  return { months: m, mt: { v: 3, on: o.mt ? q.on !== false : !!o.days, map: MONTHWORLDS.map((d, i) => was(d, i) || (String(q.map) !== OLDMONTHS && themeIn(q.map?.[i], o) ? q.map[i] : d)), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
 }
 // Fields added to every goal: the seasons it grows in (1 to 4) and its picture from the vision board.
 const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.filter(n => [1, 2, 3, 4].includes(n)))].sort() : [], pic: x.pic ? str(x.pic, 40) : null, ...(x.rest === true ? { rest: true } : {}) });
