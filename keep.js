@@ -3,14 +3,14 @@
 
 function keepSaved(o, { str }) {
   const L = o.lock || {}, hex = v => typeof v === 'string' && /^[0-9a-f]{32,64}$/.test(v), ok = hex(L.salt) && hex(L.pin) && hex(L.spare);
-  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
+  return { more: o.more === true, auto: ['day', 'week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', sealed: o.sealed === true, sealAt: Number.isFinite(o.sealAt) ? o.sealAt : 0, drive: { on: o.drive?.on === true, who: str(o.drive?.who, 200), at: Number.isFinite(o.drive?.at) ? o.drive.at : 0 }, lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
 }
 
 /* ---------- automatic backups ---------- */
 let folder = null, backing = false;
 const loadFolder = () => Vault.run('readonly', o => o.get('folder')).then(f => { folder = f || null; }).catch(() => { });
 async function plainParts() {
-  const { lock, sealed, ...rest } = S, j = JSON.stringify(rest), P = Object.entries(await picsOut()), B = Object.entries(await boardsOut()), rows = l => l.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]);   // the PIN stays out of backup files
+  const { lock, sealed, sealAt, drive, ...rest } = S, j = JSON.stringify(rest), P = Object.entries(await picsOut()), B = Object.entries(await boardsOut()), rows = l => l.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]);   // the PIN stays out of backup files
   return { n: P.length, parts: [j.slice(0, -1), ',"pictures":{', ...rows(P), '},"drawings":{', ...rows(B), '}}'] };
 }
 const BKDAYS = { day: 1, week: 7, month: 30 };
@@ -48,7 +48,7 @@ async function pickFolder() {
   save(); render(); toast(kept ? `First backup saved in ${f.name}.` : `Backup saved in ${f.name}, but this browser cannot remember the folder. Later ones will go to Downloads.`, null, 10000);
 }
 function backupCard() {
-  return card('Backup', { class: 'bkc' }, h('p', {}, 'Your planner lives only in this browser on this device. Clearing browsing data erases it, so keep a backup. It holds your journal and pictures' + (S.sealed ? ', locked with your password.' : ', and anyone with the file can read them unless you lock it.')),
+  return card('Backup', { class: 'bkc' }, h('p', {}, (S.drive.on ? 'A backup is one file with your whole planner. It holds' : 'Your planner lives only in this browser on this device. Clearing browsing data erases it, so keep a backup. It holds') + ' your journal and pictures' + (S.sealed ? ', locked with your password.' : ', and anyone with the file can read them unless you lock it.')),
     h('p', { class: 'hint' }, S.lastBackup ? 'Last backup: ' + fmt(S.lastBackup, { month: 'long', day: 'numeric', year: 'numeric' }) : 'No backup yet'),
     h('div', { class: 'field' }, h('span', {}, 'Back up by itself'), choice('auto', [['day', 'Every day'], ['week', 'Every week'], ['month', 'Every month'], ['off', 'Never']], S.auto, v => commit(() => S.auto = v), 'Back up by itself')),
     S.auto !== 'off' && h('p', { class: 'hint' }, folder ? `Saved in your ${folder.name} folder, keeping the newest eight.` : 'Saved in your Downloads folder.' + (window.showDirectoryPicker ? (S.auto === 'day' ? ' Choose a folder, or a new file lands in Downloads every day.' : ' A folder that syncs, such as OneDrive, also protects you if this device is lost.') : '')),
@@ -81,7 +81,7 @@ async function makeSeal(pass, hint) {
   const raw = crypto.getRandomValues(new Uint8Array(32)), code = spareCode(), k = b64(raw);
   return { code, seal: { key: await sealKey(raw), a: packSafe(await scramble({ k }, pass, '')), b: packSafe(await scramble({ k }, tidyCode(code), '')), hint } };
 }
-const keepSeal = q => Vault.run('readwrite', o => q ? o.put(q, 'seal') : o.delete('seal'));
+const keepSeal = q => Vault.run('readwrite', o => q ? o.put(q, 'seal') : o.delete('seal')).then(() => q && ringAdd(q));
 async function backupParts() {
   const p = await plainParts(); if (!S.sealed) return p; const q = await sealOf().catch(() => null); if (!q?.key) throw new Error('seal');   // never falls back to an open file
   return { n: p.n, parts: [await sealText(new Blob(p.parts), q)] };
@@ -93,13 +93,13 @@ function sealDialog() {
     busy = true; let m; try { m = await makeSeal(a, hint.trim()); } catch (_) { busy = false; return toast('This browser cannot lock backups.'); }
     close(); $('#toast').replaceChildren(); const d = dialog('Keep this rescue code', done => [h('p', {}, 'If you forget the password, this code opens your backups. Write it down somewhere outside the planner. It is shown only once.'), h('p', { class: 'rescue', id: 'sl-code' }, m.code), h('p', { class: 'hint' }, 'Without the password or this code, nobody can open a locked backup.'), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: () => done() }, 'Cancel'), h('button', { type: 'button', class: 'main', id: 'sl-ok', onclick: async () => {
       done(); try { await keepSeal(m.seal); } catch (_) { return toast('This browser could not remember the lock, so backups stay as they were.', null, 12000); }
-      commit(() => S.sealed = true); toast('New backups are locked. Older backup files are not, so delete those you no longer need.', ['Back up now', backup], 14000); } }, 'I wrote it down'))]); d.dataset.stay = '1';
+      commit(() => { S.sealed = true; S.sealAt = Date.now(); }); toast('New backups are locked. Older backup files are not, so delete those you no longer need.', ['Back up now', backup], 14000); } }, 'I wrote it down'))]); d.dataset.stay = '1';
   } }, h('p', {}, 'Every new backup is scrambled. If the file ends up with someone else, they cannot read it.'),
     h('div', { class: 'grid2' }, field('Password, 8 or more characters', h('input', { id: 'sl-a', type: 'password', maxlength: 100, autocomplete: 'new-password', oninput: e => a = e.target.value })), field('The same password again', h('input', { id: 'sl-b', type: 'password', maxlength: 100, autocomplete: 'new-password', oninput: e => b = e.target.value }))),
     field('A hint only you understand (optional)', h('input', { id: 'sl-h', maxlength: 80, autocomplete: 'off', oninput: e => hint = e.target.value })), h('div', { class: 'row end' }, h('button', { class: 'main' }, 'Continue'))));
   $('#sl-a').focus();
 }
-const unsealStop = () => confirmDialog('Stop locking backups?', 'New backups can be read by anyone who has the file. Backups that are already locked still need their password.', 'Stop locking', async () => { try { await keepSeal(null); } catch (_) { } commit(() => S.sealed = false); });
+const unsealStop = () => confirmDialog('Stop locking backups?', 'New backups can be read by anyone who has the file. Backups that are already locked still need their password.', 'Stop locking', async () => { try { await keepSeal(null); } catch (_) { } commit(() => { S.sealed = false; S.sealAt = Date.now(); }); });
 // Asks for the password of a locked file, then hands over what was inside.
 function askSeal(o, then) {
   let v = '', busy = false; const say = t => { if ($('#us-say')) $('#us-say').textContent = t; };

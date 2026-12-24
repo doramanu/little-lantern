@@ -293,3 +293,4 @@ html[data-theme=noel] .bn:not(.vbn) .ostring path{stroke:#ffe9c4}
 .rhnight input[type=time]{font-size:16px;padding-inline:8px 4px}
 }
 @media(max-width:640px){#main .card>header>.row:has(>span:first-child):has(>button:nth-child(2):last-child){flex-wrap:nowrap}}
+.plink{color:inherit;text-decoration:underline;text-underline-offset:3px}

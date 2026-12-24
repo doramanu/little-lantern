@@ -223,7 +223,7 @@ function viewStudio() {
   const cols = [[0], [0], [0]]; L.filter(x => x[1]).forEach(([w, el]) => { const c = cols.reduce((a, b) => b[0] < a[0] ? b : a); c[0] += w; c.push(el); }); const used = cols.filter(c => c.length > 1);
   return [h('div', { class: 'head' }, h('h1', {}, 'Studio'), h('button', { type: 'button', class: 'main', id: 'addcorner', onclick: addCorner }, 'Add a section')), used.length ? h('div', { class: 'cols care', style: `--n:${used.length}` }, used.map(c => h('div', { class: 'col' }, c.slice(1)))) : (S.corners.length ? nothingCard() : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Add a language, a dance, a routine, anything you love doing.')))];
 }
-const backupChip = () => { const n = Object.keys(S.days).length; return S.auto === 'off' && n > 13 && (!S.lastBackup || between(S.lastBackup, today()) > 30) ? ['Save a backup', S.lastBackup ? `last one ${fmt(S.lastBackup, { month: 'short', day: 'numeric' })}` : 'to keep your days safe', 'settings'] : null; };
+const backupChip = () => { const c9 = driveChip(); if (c9) return c9; const n = Object.keys(S.days).length; return S.auto === 'off' && n > 13 && (!S.lastBackup || between(S.lastBackup, today()) > 30) ? ['Save a backup', S.lastBackup ? `last one ${fmt(S.lastBackup, { month: 'short', day: 'numeric' })}` : 'to keep your days safe', 'settings'] : null; };
 
 /* ---------- little pictures for a day ---------- */
 const PICS = new Map(), PMAX = 4;

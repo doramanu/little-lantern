@@ -18,7 +18,7 @@ const NETS = {
   music: ['Play Spotify inside the planner?', 'Spotify’s own player opens here, so Spotify can see your internet address and what you play, as on its website. For whole songs, be signed in to Spotify in this browser.', 'Spotify player', 'Loads from spotify.com only when you press Play here.']
 };
 function online(k, then) { if (S.net[k]) return then(); confirmDialog(NETS[k][0], NETS[k][1] + ' You can switch this off in Settings.', 'Switch it on', () => { S.net[k] = true; save(); then(); }); }
-const netCard = () => card('Online extras', {}, h('p', { class: 'hint' }, 'Everything else in the planner stays on this device.'), Object.entries(NETS).map(([k, n]) => h('div', {}, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'net-' + k, checked: S.net[k], onchange: e => { S.net[k] = e.target.checked; save(); if (k === 'music' && !S.net[k]) stopMusic(); } }), h('span', {}, n[2])), h('p', { class: 'hint' }, n[3]))));
+const netCard = () => card('Online extras', {}, h('p', { class: 'hint' }, S.drive.on ? 'Apart from these and Google Drive sync, the planner stays on this device.' : 'Everything else in the planner stays on this device.'), Object.entries(NETS).map(([k, n]) => h('div', {}, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'net-' + k, checked: S.net[k], onchange: e => { S.net[k] = e.target.checked; save(); if (k === 'music' && !S.net[k]) stopMusic(); } }), h('span', {}, n[2])), h('p', { class: 'hint' }, n[3]))));
 
 /* ---------- pictures for books and shows ---------- */
 const shelfPics = () => [...S.books, ...S.watch].map(x => x.pic).filter(Boolean);
