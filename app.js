@@ -1,5 +1,5 @@
 'use strict';
-/* Dear 2027, a life planner. The storage names below keep the planner's first name on purpose: changing them would lose saved entries. Everything is kept in this browser's local storage; nothing is sent anywhere. */
+/* Little Lantern, a life planner. The storage names below keep the planner's first name on purpose: changing them would lose saved entries. Everything is kept in this browser's local storage; nothing is sent anywhere. */
 
 /* ---------- small helpers ---------- */
 const $ = (q, r = document) => r.querySelector(q);
@@ -32,7 +32,7 @@ const PATHS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.500l4.500 4.500L19 7.500', x: 'M6 6l12 12M18 6L6 18',
   left: 'M14.500 5l-7 7 7 7', right: 'M9.500 5l7 7-7 7', edit: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14',
-  up: 'M12 19V5M6 11l6-6 6 6', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'
+  down: 'M6 9l6 6 6-6', up: 'M12 19V5M6 11l6-6 6 6', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'
 };
 const icon = n => s('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: PATHS[n] }));
 const iconBtn = (n, label, onclick, extra) => h('button', { type: 'button', class: 'ib', 'aria-label': label, title: label, onclick, ...extra }, icon(n));
@@ -57,8 +57,8 @@ const hours = n => { const m = Math.round(n * 60); return m && m < 60 ? `${m} mi
 /* ---------- saved data ---------- */
 const KEY = 'moonlit-planner-v1';
 const AREAS = ['Health', 'Mind', 'Love', 'Family', 'Friends', 'Work', 'Money', 'Growth'];
-const THEMES = { noel: 'Enchanted Christmas', sakura: 'Sakura Lanterns', lagoon: 'Mermaid Lagoon', celestial: 'Celestial Palace', cafe: 'Midnight Café' };
-const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#8fb4f7', celestial: '#110a33', cafe: '#0f0e0d' };
+const THEMES = { noel: 'Enchanted Christmas', sakura: 'Sakura Lanterns', lagoon: 'Mermaid Lagoon', celestial: 'Celestial Palace', cafe: 'Midnight Café', book: 'Rainy Bookshop', garden: 'Moon Garden', coast: 'Coastal Morning', alpine: 'Alpine Cabin', paper: 'Paper & Ink', ink: 'Ink Café' };
+const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#8fb4f7', celestial: '#110a33', cafe: '#0f0e0d', book: '#0c261f', garden: '#150f28', coast: '#d3eae9', alpine: '#05201a', paper: '#faf3e6', ink: '#ffffff' };
 const MOODS = ['Heavy', 'Low', 'Steady', 'Bright', 'Radiant'];
 
 function normalise(o) {
@@ -72,7 +72,7 @@ function normalise(o) {
   const T = o.targets || {}, days = {};
   for (const [k, d] of Object.entries(o.days || {})) if (isDay(k) && d && typeof d === 'object') {
     const e = days[k] = { habits: {} };
-    for (const [f, max] of [['water', 40], ['sleep', 24], ['move', 1440], ['read', 2000], ['focus', 1440]]) if (Number.isFinite(d[f])) e[f] = clamp(d[f], 0, max);
+    drinksSaved(d, e); for (const [f, max] of [['sleep', 24], ['move', 1440], ['read', 2000], ['focus', 1440]]) if (Number.isFinite(d[f])) e[f] = clamp(d[f], 0, max);
     for (const f of ['mood', 'energy']) if (Number.isInteger(d[f]) && d[f] >= 1 && d[f] <= 5) e[f] = d[f];
     if (d.line) e.line = str(d.line, 1000);
     for (const [hid, v] of Object.entries(d.habits || {})) if (v === true) e.habits[hid] = true;
@@ -81,7 +81,7 @@ function normalise(o) {
   const t = o.timer || {};
   return {
     v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
-    targets: { water: num(T.water, 0, 40, 8), sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
+    ...cupsSaved(o, num), targets: { water: Number.isFinite(T.water) ? clamp(toMl(Math.max(0, T.water)), 0, 20000) : 2000, sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null })),
     tasks: arr(o.tasks).map(x => ({ id: id(x.id), text: str(x.text) || 'Task', date: isDay(x.date) ? x.date : null, time: isDay(x.date) && isTime(x.time) ? x.time : null, dur: num(x.dur, 15, 1440, 60), done: !!x.done, top: !!x.top, step: x.step ? str(x.step, 40) : null, cal: x.cal ? str(x.cal, 60) : null })),
@@ -91,7 +91,7 @@ function normalise(o) {
   };
 }
 // In December people are planning the year ahead.
-const planner = () => `Dear ${goalYear()}`;
+const planner = () => 'Little Lantern';
 function goalYear() { const d = new Date(); return d.getFullYear() + (d.getMonth() === 11 ? 1 : 0); }
 
 let S, saveFailed = false, loadWarning = '', locked = false, wasEmpty = false;
@@ -224,8 +224,8 @@ function render() {
   const a = document.activeElement, id = a && a !== document.body && a.id, text = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
   const views = { today: viewToday, week: weekPage, care: viewCare, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, studio: viewStudio, settings: viewSettings };
-  $('#nav').replaceChildren(h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), ...['today', 'week', 'journal', 'care', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
-    h('button', { type: 'button', id: 'nav-' + v, 'aria-current': ui.view === v ? 'page' : null, onclick: () => go(v) }, icon(v), v === 'today' && needNote() && h('i', { class: 'ndot', title: 'Today still needs its jar note' }), h('span', {}, v[0].toUpperCase() + v.slice(1)))));
+  $('#nav').replaceChildren(brand(), h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), ...['today', 'week', 'journal', 'care', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
+    h('button', { type: 'button', id: 'nav-' + v, 'aria-current': ui.view === v ? 'page' : null, onclick: () => go(v) }, icon(v), v === 'today' && needNote() && h('i', { class: 'ndot', title: 'Today still needs its jar note' }), h('span', {}, v[0].toUpperCase() + v.slice(1)))), isWorld() && shown('pal') ? palSpot() : '');
   { const n = $('#nav'), c = n.querySelector('[aria-current]'); if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2; }
   $('#main').className = 'v-' + ui.view + (ui.enter && lively() ? ' enter' : ''); $('#main').replaceChildren(...[views[ui.view]()].flat().filter(Boolean));
   document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (k) { e.scrollTop = k[0]; e.scrollLeft = k[1]; } else if (e.dataset.keep === 'week') { e.scrollTop = 7 * HOUR - 6; const c = e.querySelector('.now-col'); if (c && e.scrollWidth > e.clientWidth) e.scrollLeft = c.offsetLeft - 54; } });
@@ -283,7 +283,7 @@ function addTask(txt, k, extra = {}) {
   if (t.top && t.date !== k) t.top = false;
   commit(() => S.tasks.push(t)); if (t.date !== k) toast(`Added to ${longDate(t.date)}.`);
 }
-function bump(f, n, max, e) { if (n > 0 && e) sparkle(e, 8); commit(() => { const d = day(ui.day), b = f === 'read' && ui.day === today() && reading(); if (b) return turnTo(b, b.at + n); d[f] = clamp((d[f] || 0) + n, 0, max); }); if (f === 'water' && n > 0) splash(); }
+function bump(f, n, max, e) { if (n > 0 && e) sparkle(e, 8); commit(() => { const d = day(ui.day), b = f === 'read' && ui.day === today() && reading(); if (b) return turnTo(b, b.at + n); d[f] = clamp((d[f] || 0) + n, 0, max); }); }
 const meter = (name, v, t) => { const b = h('i'); glide(name + ui.day, clamp(v / t, 0, 1), x => b.style.transform = `scaleX(${x})`); return h('div', { class: 'meter', 'aria-hidden': 'true' }, b); };
 
 function viewToday() {
@@ -304,17 +304,18 @@ function viewToday() {
     loose.length > 0 && [h('div', { class: 'sub' }, h('h3', {}, 'Any day')), h('ul', { class: 'list' }, loose.slice(0, 8).map(t => taskRow(t, { bring: true }))), loose.length > 8 && h('p', { class: 'hint' }, `And ${loose.length - 8} more in Week.`)]);
   const wk = Array.from({ length: 7 }, (_, i) => add(k, i - 6));
   const habits = card('Habits', { side: h('button', { type: 'button', class: 'mini', id: 'edit-habits', onclick: habitDialog }, liveHabits().length ? 'Edit' : 'Add habits') },
-    hs.length ? habitTiles(hs, k)
-      : h('p', { class: 'hint' }, liveHabits().length ? 'No habits are set for this day of the week.' : 'Each habit hangs a light in the scene above. Keep them all and everything glows.'));
+    hs.length ? habitRows(hs, k)
+      : h('p', { class: 'hint' }, liveHabits().length ? 'No habits are set for this day of the week.' : 'Add small things to do each day, and tick them off here.'));
   const line = card('One honest line', {}, h('textarea', { id: 'line', rows: 3, maxlength: 1000, 'aria-label': 'One line about this day', placeholder: 'What do you want to remember about today?', value: d.line || '', oninput: e => { const v = e.target.value; if (v.trim()) day(k).line = v; else delete day(k).line; hideUndo(); save(); } }), shown('joy') && field('A little joy', h('input', { id: 'joy', maxlength: 300, autocomplete: 'off', placeholder: 'A pink sky on the way home', value: d.joy || '', oninput: e => { const v = e.target.value; if (v.trim()) day(k).joy = v; else delete day(k).joy; hideUndo(); save(); } })), picRow(k, 'tpic'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'tojournal', onclick: () => { go('journal'); ui.jday = k; render(); $('#entry')?.focus({ preventScroll: true }); } }, d.entry ? 'Read the journal page' : 'Write more in the journal')));
-  const water = T.water > 0 && card('Drink water', { class: 'water' }, h('button', { type: 'button', class: 'potbtn', id: 'pot-btn', 'aria-label': 'Drink one glass', onclick: e => bump('water', 1, 40, e) }, glassArt()), h('div', { class: 'pips', 'aria-hidden': 'true' }, Array.from({ length: Math.min(12, T.water) }, (_, i) => h('i', { class: i < (d.water || 0) ? 'on' : '' }))),
-    h('div', { class: 'big' }, h('b', {}, d.water || 0), ` of ${plural(T.water, 'glass').replace('glasss', 'glasses')}`), h('div', { class: 'row mid' }, iconBtn('minus', 'One glass less', () => bump('water', -1, 40), { id: 'wm' }), h('button', { type: 'button', class: 'main', id: 'wp', onclick: e => bump('water', 1, 40, e) }, 'Pour a glass')));
+  const water = T.water > 0 && waterCard();
   const sleep = T.sleep > 0 && sleepCard();
   const move = T.move > 0 && h('div', { class: 'track' }, h('h3', {}, 'Movement'), h('p', {}, h('b', {}, d.move || 0), ` of ${T.move} min`), meter('move', d.move || 0, T.move), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'm10', onclick: e => bump('move', 10, 1440, e) }, '+10 min'), h('button', { type: 'button', class: 'mini', id: 'm30', onclick: e => bump('move', 30, 1440, e) }, '+30 min'), d.move > 0 && iconBtn('minus', '10 minutes less', () => bump('move', -10, 1440), { id: 'mm' })));
   const read = T.read > 0 && h('div', { class: 'track' }, h('h3', {}, 'Reading'), h('button', { type: 'button', class: 'link bookl', id: 'book', onclick: () => reading() ? bookDialog(reading()) : bookDialog(null, true) }, reading() ? reading().title : 'Choose a book'), h('p', {}, h('b', {}, d.read || 0), ` of ${plural(T.read, 'page')}`), meter('read', d.read || 0, T.read), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'r5', onclick: e => bump('read', 5, 2000, e) }, '+5 pages'), h('button', { type: 'button', class: 'mini', id: 'r20', onclick: e => bump('read', 20, 2000, e) }, '+20 pages'), d.read > 0 && iconBtn('minus', '5 pages less', () => bump('read', -5, 2000), { id: 'rm' })));
   const orbs = f => h('div', { class: 'orbs', role: 'group', 'aria-label': f }, MOODS.map((m, i) => h('button', { type: 'button', id: f + i, 'aria-pressed': String(d[f] === i + 1), 'aria-label': f === 'energy' ? ['Empty', 'Low', 'Steady', 'High', 'Full'][i] : m, title: f === 'energy' ? ['Empty', 'Low', 'Steady', 'High', 'Full'][i] : m, onclick: e => { sparkle(e, 6); commit(() => { const q = day(k); if (q[f] === i + 1) delete q[f]; else q[f] = i + 1; }); } }, f === 'mood' ? face(i) : h('i', { style: `--n:${i + 1}` }))));
   const mood = card('How it feels', {}, h('div', { class: 'feel' }, h('h3', {}, 'Mood'), h('span', {}, d.mood ? MOODS[d.mood - 1] : '')), orbs('mood'), h('div', { class: 'feel' }, h('h3', {}, 'Energy'), h('span', {}, d.energy ? ['Empty', 'Low', 'Steady', 'High', 'Full'][d.energy - 1] : '')), orbs('energy'));
-  return [banner(k, hello, facts, next), shown('quote') && quoteBar(), h('div', { class: 'strip' }, weekRings(), glance()), h('div', { class: 'lead' }, habits, water), shown('jars') && jarCard(), shown('sky') && skyCard(k), h('div', { class: 'cols' }, h('div', { class: 'col' }, topCard, list, mood), h('div', { class: 'col' }, dump, line, shown('peek') && shown('vision') && peekCard(), shown('week') && weekHabit()), h('div', { class: 'col third' }, sleep, shown('stars') && starCard(), (move || read) && card('Body and book', {}, move, read)))];
+  const more = [shown('sky') && skyCard(k), h('div', { class: 'cols' }, h('div', { class: 'col' }, dump, shown('stars') && starCard()), h('div', { class: 'col' }, line, (move || read) && card('Body and book', {}, move, read)), h('div', { class: 'col third' }, sleep, shown('week') && weekHabit(), shown('peek') && shown('vision') && peekCard()))];
+  return [banner(k, hello, facts, next), weekStrip(), h('div', { class: 'three3' }, topCard, habits, focusCard()), shown('quote') && quoteBar(), glance(), h('div', { class: 'three3 b' }, list, water, mood), shown('jars') && jarCard(),
+    h('button', { type: 'button', class: 'moreb', id: 'moreb', 'aria-expanded': String(S.more), onclick: () => { S.more = !S.more; save(); render(); } }, icon('down'), S.more ? 'Show less' : 'More for today: thoughts, sleep, movement, sky and stars'), ...(S.more ? more : [])];
 }
 
 /* ---------- dialogs ---------- */
@@ -486,6 +487,7 @@ function tick() {
   nookTick();
   document.title = T().ends ? `${txt} ${T().rest ? 'rest' : 'focus'}` : planner();
   const ck = $('#clock'); if (ck) { const n = new Date(), v = n.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), z = String(n.getSeconds()).padStart(2, '0'); if (ck.dataset.v !== v + z) { ck.dataset.v = v + z; ck.replaceChildren(v, h('small', {}, z)); $('#dayline').style.transform = `scaleX(${(n.getHours() * 60 + n.getMinutes()) / 1440})`; } }
+  const f1 = $('#ftime'); if (f1 && f1.textContent !== txt) f1.textContent = txt;
   const el = $('#time'); if (el) { if (el.textContent !== txt) el.textContent = txt; const f = 1 - ms / total(); $('#lit').setAttribute('d', phase(Math.max(.035, T().rest ? 1 - f : f), 150)); }
 }
 function viewFocus() {
@@ -494,7 +496,7 @@ function viewFocus() {
   queueMicrotask(tick);
   return h('div', { class: 'focus' + (run ? ' running' : '') }, h('h1', {}, t.rest ? 'Rest a little' : cur ? cur.text : 'Focus'),
     h('div', { class: 'moonwrap' }, svg, h('div', { id: 'time', role: 'timer' }, '')),
-    h('div', { class: 'row mid' }, h('button', { type: 'button', class: 'main large', id: 'tgo', onclick: () => { try { audio ||= new AudioContext(); audio.resume(); } catch (_) { } commit(() => { if (run) S.timer = { ...t, ends: null, left: leftMs() }; else S.timer = { ...t, ends: Date.now() + leftMs(), left: null }; }); } }, icon(run ? 'pause' : 'play'), run ? 'Pause' : begun ? 'Carry on' : 'Begin'),
+    h('div', { class: 'row mid' }, h('button', { type: 'button', class: 'main large', id: 'tgo', onclick: toggleTimer }, icon(run ? 'pause' : 'play'), run ? 'Pause' : begun ? 'Carry on' : 'Begin'),
       begun && h('button', { type: 'button', class: 'quiet', onclick: () => commit(() => { if (!t.rest) credit(done); S.timer = { ...t, ends: null, left: null, rest: false }; }) }, t.rest ? 'End rest' : done >= 1 ? `End and keep ${done} min` : 'Start over')),
     h('div', { class: 'card setup' }, soundPicker()), !begun && h('div', { class: 'card setup' }, choice('len', [15, 25, 45, 60].map(n => [n, n + ' min']), t.len, n => commit(() => S.timer.len = n), 'Length'), field('What are you working on?', h('select', { id: 'f-task', onchange: e => commit(() => S.timer.task = e.target.value) }, h('option', { value: '' }, 'Anything'), open.map(x => h('option', { value: x.id, selected: x.id === t.task }, x.text))))),
     h('p', { class: 'kept' }, peek(k).focus ? `${hours(Math.round(peek(k).focus) / 60)} of focus today` : 'No focus time yet today'));
@@ -529,7 +531,7 @@ function viewYear() {
 const themePick = (cur, pick) => h('div', { class: 'themes', role: 'group', 'aria-label': 'Theme' }, Object.entries(THEMES).map(([k, n]) => h('button', { type: 'button', id: 'th-' + k, class: 'th-' + k, 'aria-pressed': String(k === cur), onclick: () => pick(k) }, h('canvas', { width: 288, height: 180, 'data-world': k, 'aria-hidden': 'true' }), n)));
 function sendFile(parts, type, name) { const a = h('a', { href: URL.createObjectURL(new Blob(parts, { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); }
 async function backup() {
-  S.lastBackup = today(); const { n, parts } = await backupParts(); sendFile(parts, 'application/json', `dear-${goalYear()}-backup-${today()}.json`);
+  S.lastBackup = today(); const { n, parts } = await backupParts(); sendFile(parts, 'application/json', `little-lantern-backup-${today()}.json`);
   save(); render(); toast('Backup sent to your Downloads folder' + (n ? `, with ${plural(n, 'picture')}.` : '.'));
 }
 function restore(file) {
@@ -543,9 +545,9 @@ function viewSettings() {
   return [h('div', { class: 'head' }, h('h1', {}, 'Settings')), h('div', { class: 'setcols' },
     card('Theme', { class: 'span' }, themePick(S.theme, k => changeTheme(k, () => { save(); render(); })), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'motion', checked: S.motion, onchange: e => { S.motion = e.target.checked; save(); applyTheme(); } }), h('span', {}, 'Moving lights and sparkles'))),
     card('You', {}, field('Your name', h('input', { id: 'name', value: S.name, maxlength: 40, autocomplete: 'given-name', onchange: e => { S.name = e.target.value.trim(); save(); } })), h('p', { class: 'hint' }, plural(liveHabits().length, 'habit') + ' in your planner'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'set-habits', onclick: habitDialog }, 'Edit habits'))),
-    card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, num('water', 'Water, glasses', 40), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))),
+    card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, field('Water, litres', h('input', { type: 'number', id: 'tg-water', min: 0, max: 10, step: .25, value: S.targets.water / 1000, onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) commit(() => { const ml = clamp(Math.round(v * 1000), 0, 10000); S.targets.water = ml < 50 ? 0 : ml; }); } })), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))),
     card('What to show', { class: 'span showc' }, h('p', { class: 'hint' }, 'Hiding something keeps what you saved in it.'), h('div', { class: 'toggles' }, Object.entries(EXTRAS).map(([k, n]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'sh-' + k, checked: shown(k), onchange: e => { const v = e.target.checked; commit(() => S.show[k] = v); pop('sh-' + k); } }), h('span', {}, n))))),
-    palPick(), calendarCard(),
+    palPick(), placeCard(), calendarCard(),
     backupCard(), lockCard(),
     installEvt && card('Install', {}, h('p', {}, 'Give the planner its own icon and window.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => { installEvt.prompt(); installEvt = null; } }, 'Install app'))),
     card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); folder = null; Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); localStorage.removeItem(TAIL); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything'))))];

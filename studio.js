@@ -63,9 +63,10 @@ function practice() { const o = {}, wk = monday(today()); for (const [k, d] of O
 function dated() { const o = {}, put = (k, t) => k && (o[k] ||= []).push(t); S.tasks.forEach(t => t.done && !t.cal && t.date <= today() && put(t.date, t.text)); const more = {}, p2 = (k, t) => k && (more[k] ||= []).push(t); S.books.forEach(b => p2(b.done, `Finished reading ${b.title}`)); S.letters.forEach(l => p2(l.written, l.to ? `Wrote a letter to ${l.to}` : 'Sealed a letter to my future self')); S.counts.forEach(c => c.date <= today() && p2(c.date, c.name)); S.notes.forEach(n => p2(n.at, `Kept a note: ${n.title || n.text.slice(0, 40)}`)); return { tasks: o, more }; }
 function story(k, D = dated()) {
   const d = peek(k), l = [], kept = S.habits.filter(x => d.habits[x.id]).map(x => x.name), T = D.tasks[k] || [];
+  const tk = Object.values(d.thanks || {}).filter(Boolean); if (tk.length) l.push(['Grateful for', tk.join('. ')]);
   const jr = {}; (d.jar || []).forEach(n => (jr[jarName(n.j) || n.n || 'Jar'] ||= []).push(n.t)); for (const [a, b] of Object.entries(jr)) l.push([a, b.join('. ')]);
   if (T.length) l.push(['Done', T.join(', ')]); if (kept.length) l.push(['Habits kept', kept.join(', ')]);
-  const body = [d.sleep != null && `slept ${hours(d.sleep)}`, d.water && `drank ${plural(d.water, 'glass').replace('glasss', 'glasses')} of water`, d.move && `moved for ${d.move} min`, d.read && `read ${plural(d.read, 'page')}`, d.focus && `focused for ${hours(d.focus / 60)}`].filter(Boolean); if (body.length) l.push(['Body and mind', body.join(', ').replace(/^./, c => c.toUpperCase())]);
+  const body = [d.sleep != null && `slept ${hours(d.sleep)}`, d.water && `drank ${litres(d.water)} of water`, d.move && `moved for ${d.move} min`, d.read && `read ${plural(d.read, 'page')}`, d.focus && `focused for ${hours(d.focus / 60)}`].filter(Boolean); if (body.length) l.push(['Body and mind', body.join(', ').replace(/^./, c => c.toUpperCase())]);
   const w = (d.work || []).map(x => `${x.name} (${x.min} min)`); if (w.length) l.push(['Workouts', w.join(', ')]); const m = MEALS.filter(([q]) => d.meals?.[q]).map(([q]) => d.meals[q]); if (m.length) l.push(['Ate', m.join(', ')]);
   const c = S.self.filter(x => d.self?.[x.id]).map(x => x.name); if (c.length) l.push(['Self care', c.join(', ')]); const x = [...(d.did || []).map(q => DID[q.k](q)).filter(Boolean), ...(D.more[k] || [])]; if (x.length) l.push(['Also', x.join('. ') + '.']);
   return l;
@@ -281,7 +282,7 @@ async function picsIn(o) { const l = Object.entries(o && typeof o === 'object' ?
 
 /* ---------- Midnight Cafe: one colour family for everything ---------- */
 const DYES = [[TINTS, TINTS.slice(), ['#e8dcc6', '#c4b7a1', '#a69a87', '#d6c9b2', '#b5a994', '#958a79']], [SPINES, SPINES.slice(), ['#4a443d', '#6b6257', '#35312c', '#7b7163', '#574f46', '#2b2824', '#655c51', '#413b35']], [FTINT, FTINT.slice(), ['#8d8373', '#a69a87', '#c4b7a1', '#ddd0b9', '#f3e8d2']]];
-function dyes(theme) { DYES.forEach(([l, a, b]) => { const f = theme === 'cafe' ? b : a; l.forEach((_, i) => l[i] = f[i]); }); }
+function dyes(theme) { DYES.forEach(([l, a, b]) => { const f = theme === 'cafe' || theme === 'ink' ? b : a; l.forEach((_, i) => l[i] = f[i]); }); }
 // A small street of shopfronts with the cafe in the middle.
 function lane(s, p, g, cir, D, r) {
   const shop = (x, w, hh, i) => g(x, 316, 1, p(`M0 0V${-hh}H${w}V0Z`, i % 2 ? 'f-wa' : 'f-f2'), p(`M-4 ${-hh}H${w + 4}V${-hh - 9}H-4Z`, 'f-ro'), i % 3 ? p(`M${w * .68} ${-hh - 9}v-22h16v22z`, 'f-ro') : null, cir(w * .68 + 8, -hh - 38, 4, 'smoke', { style: D(i * 1.4) }),

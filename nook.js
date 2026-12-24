@@ -34,14 +34,15 @@ PAL.cafe = { dawn: '#23201d #45403a #8d8171 #4a443d #37322d #262320 #5a534a #1b1
 PAL.cafe.day = PAL.cafe.day.replace('#a1968470', '#a19684');
 const PKEYS = ['s1', 's2', 's3', 'f1', 'f2', 'f3', 'wt', 'tr', 'wa', 'ro', 'li', 'ink2'];
 const PNAMES = { '': 'Follow the real sky', dawn: 'Sunrise', day: 'Daytime', dusk: 'Sunset', night: 'Night' };
-function sunTimes() { const t = prayerTimes(today()); return t && t.sunrise > 180 && t.sunrise < 600 && t.maghrib > 900 && t.maghrib < 1330 ? [t.sunrise, t.maghrib] : [390, 1080]; }
+function sunTimes() { const t = sunAt(today()); return t && t[0] > 180 && t[0] < 600 && t[1] > 900 && t[1] < 1330 ? t : [390, 1080]; }
 function phaseNow() { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), [r, q] = sunTimes(); return m > r - 60 && m < r + 75 ? 'dawn' : m > q - 75 && m < q + 45 ? 'dusk' : m >= r + 75 && m <= q - 75 ? 'day' : 'night'; }
 function paintSky(el) {
-  const ph = S.sky || phaseNow(); el.dataset.ph = ph; PAL[S.theme][ph].split(' ').forEach((c, i) => el.style.setProperty('--' + PKEYS[i], c));
+  const ph = S.sky || phaseNow(); el.dataset.ph = ph; if (isWorld()) return; PAL[S.theme][ph].split(' ').forEach((c, i) => el.style.setProperty('--' + PKEYS[i], c));
   el.querySelectorAll('.phs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === S.sky)));
 }
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 function scenery() {
+  if (isWorld()) return pictureScene();
   const mine = tasksOn(ui.day).filter(t => !t.cal), lift = mine.length ? Math.round(-mine.filter(t => t.done).length / mine.length * 120) : -50;
   const r = rnd(77), th = S.theme, cir = (x, y, q, c, o) => s('circle', { cx: x, cy: y, r: q, class: c, ...o }), p = (d, c, o) => s('path', { d, class: c, ...o }), g = (x, y, z, ...k) => s('g', { transform: `translate(${x} ${y}) scale(${z})` }, ...k), D = n => `--d:${(-n).toFixed(1)}s`;
   const drift = (n, cls, make) => Array.from({ length: n }, (_, i) => make(r() * 1200, r(), i)), stars = th !== 'lagoon' && s('g', { class: 'bstars' }, drift(46, '', (x, q, i) => i % 6 ? cir(x, q * 210, .9 + q * 1.3, 'tw2', { style: D(i * .7) }) : p(STAR4(x, q * 170 + 10, 6), 'tw2', { style: D(i * .7) })));
@@ -84,6 +85,7 @@ function scenery() {
     s('rect', { width: 1200, height: 380, fill: 'url(#bsky)' }), stars, th !== 'lagoon' && sun, th !== 'lagoon' && [cloud(180, 96, .9, 0), cloud(520, 60, .7, 1), cloud(880, 110, 1, 2)], far, th !== 'lagoon' && th !== 'cafe' && balloon, mid, near, extra);
 }
 function ornament() {
+  if (isWorld()) return lantern();
   const th = S.theme, c = (x, y, r, k) => s('circle', { cx: x, cy: y, r, class: k }), p = (d, k) => s('path', { d, class: k });
   return s('svg', { viewBox: '0 0 40 60', 'aria-hidden': 'true' }, c(20, 36, 22, 'oglow'), p('M20 0V16', 'othr'),
     th === 'noel' ? [c(20, 37, 15, 'obody'), p('M7 33Q20 41 33 33L34.500 40Q20 48 5.500 40Z', 'oband'), p('M15 17h10v6H15z', 'ocap'), p('M29 29q3 4 2 9', 'oshine')]
@@ -95,20 +97,20 @@ function ornament() {
 function banner(k, hello, facts, next) {
   const now = today(), hs = habitsOn(k), d = peek(k), max = innerWidth < 760 ? 6 : 14, show = hs.slice(0, max), n = show.length, on = hs.filter(x => d.habits[x.id]).length, X = i => (i + .5) / n * 100, sag = i => { const f = (i + .5) / n * 3; return Math.sin((f % 1) * Math.PI) * 22; };
   const line = 'M0 0' + [0, 1, 2].map(i => `Q${100 + i * 200} 56 ${200 + i * 200} 0`).join('');
-  const el = h('div', { class: 'bn' + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, scenery(),
-    n > 0 && h('div', { class: 'orns' }, s('svg', { class: 'ostring', viewBox: '0 0 600 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: line })),
+  const el = h('div', { class: 'bn' + (isWorld() ? ' wbn' : '') + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, scenery(),
+    n > 0 && !isWorld() && h('div', { class: 'orns' }, s('svg', { class: 'ostring', viewBox: '0 0 600 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: line })),
       show.map((x, i) => h('button', { type: 'button', class: 'orn' + (d.habits[x.id] ? ' on' : ''), id: 'or-' + x.id, style: `left:${X(i)}%;top:${sag(i).toFixed(0)}px;--c:${TINTS[i % 6]};--d:${-i * .7}s`, 'aria-pressed': String(!!d.habits[x.id]), 'aria-label': x.name, onclick: e => toggleHabit(x, k, e) }, ornament(), h('span', { class: 'tip' }, x.name)))),
     h('div', { class: 'bntext' }, h('h1', {}, k === now ? hello : fmt(k, { weekday: 'long' })),
       h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'pd' }), h('strong', {}, k === now ? longDate(k) : fmt(k, { month: 'long', day: 'numeric', year: 'numeric' })), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'nd' }), k !== now ? h('button', { type: 'button', class: 'mini', onclick: () => go('today') }, 'Back to today') : h('span', { id: 'clock', 'aria-hidden': 'true' })),
       h('p', {}, facts.length ? facts.join(', ') + '.' : 'A clear sky. Add one small thing to begin.', next && h('span', {}, ` Next is ${next.text} at ${clock(next.time)}.`))),
-    h('div', { class: 'bnside' }, scoreMoon(k)), palSpot(),
-    h('div', { class: 'phs', role: 'group', 'aria-label': 'Sky' }, SKYMODES.map(m => h('button', { type: 'button', id: 'ph-' + (m || 'auto'), 'data-m': m, 'aria-label': PNAMES[m], title: PNAMES[m], onclick: () => { S.sky = m; save(); paintSky($('#bn')); } }, icon('p' + (m || 'auto'))))),
+    !isWorld() && h('div', { class: 'bnside' }, scoreMoon(k)), !isWorld() && palSpot(),
+    h('div', { class: 'bntop' }, themeButton(), !isWorld() && h('div', { class: 'phs', role: 'group', 'aria-label': 'Sky' }, SKYMODES.map(m => h('button', { type: 'button', id: 'ph-' + (m || 'auto'), 'data-m': m, 'aria-label': PNAMES[m], title: PNAMES[m], onclick: () => { S.sky = m; save(); paintSky($('#bn')); } }, icon('p' + (m || 'auto')))))),
     k === now && h('div', { class: 'dayline', title: 'How much of the day has passed', 'aria-hidden': 'true' }, h('i', { id: 'dayline' })));
   paintSky(el); return el;
 }
 function toggleHabit(x, k, e) {
   const v = !peek(k).habits[x.id]; if (v) sparkle(e, 16); commit(() => { if (v) day(k).habits[x.id] = true; else delete day(k).habits[x.id]; }); if (!v) return;
-  plusTen('hb-' + x.id); if (lively()) document.getElementById('or-' + x.id)?.querySelector('svg').animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.35) rotate(12deg)', offset: .5 }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
+  plusTen('hb-' + x.id); if (lively()) document.getElementById('or-' + x.id)?.querySelector('svg,img').animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'scale(1.35) rotate(12deg)', offset: .5 }, { transform: 'none' }], { duration: 700, easing: 'ease-out' });
   if (habitsOn(k).every(y => peek(k).habits[y.id])) celebrate();
 }
 function plusTen(id) { const el = document.getElementById(id); if (!el || !lively()) return; const i = h('i', { class: 'plus10' }, '+10'); el.append(i); i.animate([{ transform: 'translateY(8px) scale(.6)', opacity: 0 }, { transform: 'translateY(-6px) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translateY(-34px)', opacity: 0 }], { duration: 1200, easing: 'ease-out' }).onfinish = () => i.remove(); }
@@ -116,17 +118,6 @@ function celebrate() { const r = $('#bn')?.getBoundingClientRect() || { left: 0,
 
 /* ---------- habit tiles, week rings, sky of the day ---------- */
 const FLAME = 'M12 21C7 21 5 17.500 5 14.500C5 11 8 9.500 8.500 5.500C11 7 12.500 9 12.500 11.500C13.500 10.500 14 9.500 14 8C17 10.500 19 12.500 19 15.500C19 18.500 16.500 21 12 21Z';
-function habitTiles(hs, k) {
-  const d = peek(k), wk = Array.from({ length: 7 }, (_, i) => add(k, i - 6));
-  return h('div', { class: 'tiles' }, hs.map((x, i) => { const v = !!d.habits[x.id], n = streak(x, k); return h('button', { type: 'button', class: 'tile' + (v ? ' on' : ''), id: 'hb-' + x.id, style: `--c:${TINTS[i % 6]};--w:${i}`, 'aria-pressed': String(v), onclick: e => toggleHabit(x, k, e) },
-    h('span', { class: 'ttop' }, h('span', { class: 'tck' }, icon('check')), n > 0 && h('span', { class: 'fl', title: `${n} in a row` }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: FLAME })), n)), h('span', { class: 'tname' }, x.name),
-    h('span', { class: 'dots', title: 'Last seven days', 'aria-hidden': 'true' }, wk.map(q => h('i', { class: peek(q).habits[x.id] ? 'on' : x.days.includes(dow(q)) && q >= x.from ? '' : 'off' }))), h('span', { class: 'torn' }, ornament())); }),
-    h('button', { type: 'button', class: 'tile plant', onclick: habitDialog }, icon('plus'), h('span', {}, 'Add another')));
-}
-function weekRings() {
-  const m = monday(ui.day), C = 2 * Math.PI * 17;
-  return h('div', { class: 'rings', role: 'group', 'aria-label': 'This week' }, DAYS.map((n, i) => { const k = add(m, i), v = k <= today() ? score(k) || 0 : 0; return h('button', { type: 'button', id: 'rg' + i, 'aria-current': k === ui.day ? 'date' : null, 'aria-label': `${longDate(k)}, ${Math.round(v * 100)} percent`, onclick: () => { ui.day = k; render(); } }, h('small', {}, n), s('svg', { viewBox: '0 0 42 42', 'aria-hidden': 'true' }, s('circle', { cx: 21, cy: 21, r: 17 }), v > 0 && s('circle', { cx: 21, cy: 21, r: 17, class: 'on', 'stroke-dasharray': `${v * C} ${C}`, transform: 'rotate(-90 21 21)' }), s('text', { x: 21, y: 26 }, +k.slice(8)))); }));
-}
 function skyCard(k) {
   const A = 300, B = 1440, X = m => clamp((m - A) / (B - A) * 100, 0, 100), ev = tasksOn(k).filter(t => t.time).sort(byTime), ends = [], [r, q] = sunTimes(), stop = (m, c) => `${c} ${X(m).toFixed(1)}%`, n = new Date(), nm = n.getHours() * 60 + n.getMinutes(), up = nm > r && nm < q;
   const bits = ev.map(t => { const x = Math.min(X(mins(t.time)), 83); let l = ends.findIndex(e => e <= x); if (l < 0) l = ends.length < 3 ? ends.length : ends.indexOf(Math.min(...ends)); ends[l] = x + 17; return h('button', { type: 'button', class: 'sev' + (t.done ? ' done' : '') + (t.cal ? ' cal' : ''), style: `left:${x}%;top:${14 + l * 46}px;--w:${l}`, onclick: e => { e.stopPropagation(); taskDialog(t); } }, h('b', {}, t.text), h('small', {}, clock(t.time))); });
@@ -336,6 +327,6 @@ function calendarCard() {
 }
 function calendarText() {
   const z = q => q.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), p = k => k.replace(/-/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dear planner//EN', ...S.tasks.filter(t => t.date && !t.cal && !t.done).flatMap(t => { const e = t.time && new Date(date(t.date).getTime() + (mins(t.time) + t.dur) * 6e4); return ['BEGIN:VEVENT', `UID:${t.id}@moonlit`, `DTSTAMP:${st}`, t.time ? `DTSTART:${p(t.date)}T${t.time.replace(':', '')}00` : `DTSTART;VALUE=DATE:${p(t.date)}`, t.time ? `DTEND:${p(key(e))}T${hhmm(e.getHours() * 60 + e.getMinutes()).replace(':', '')}00` : `DTEND;VALUE=DATE:${p(add(t.date, 1))}`, `SUMMARY:${z(t.text)}`, 'END:VEVENT']; }), 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Little Lantern//EN', ...S.tasks.filter(t => t.date && !t.cal && !t.done).flatMap(t => { const e = t.time && new Date(date(t.date).getTime() + (mins(t.time) + t.dur) * 6e4); return ['BEGIN:VEVENT', `UID:${t.id}@moonlit`, `DTSTAMP:${st}`, t.time ? `DTSTART:${p(t.date)}T${t.time.replace(':', '')}00` : `DTSTART;VALUE=DATE:${p(t.date)}`, t.time ? `DTEND:${p(key(e))}T${hhmm(e.getHours() * 60 + e.getMinutes()).replace(':', '')}00` : `DTEND;VALUE=DATE:${p(add(t.date, 1))}`, `SUMMARY:${z(t.text)}`, 'END:VEVENT']; }), 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
-function sendCalendar() { const a = h('a', { href: URL.createObjectURL(new Blob([calendarText()], { type: 'text/calendar' })), download: `dear-${goalYear()}-calendar.ics` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Calendar file sent to your Downloads folder.'); }
+function sendCalendar() { const a = h('a', { href: URL.createObjectURL(new Blob([calendarText()], { type: 'text/calendar' })), download: `little-lantern-calendar.ics` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Calendar file sent to your Downloads folder.'); }

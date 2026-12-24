@@ -1,6 +1,6 @@
 {
-  "name": "Dear 2027",
-  "short_name": "Dear 2027",
+  "name": "Little Lantern",
+  "short_name": "Little Lantern",
   "description": "A magical planner for your days, habits and goals.",
   "start_url": "./index.html",
   "scope": "./",

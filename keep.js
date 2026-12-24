@@ -3,7 +3,7 @@
 
 function keepSaved(o, { str }) {
   const L = o.lock || {}, hex = v => typeof v === 'string' && /^[0-9a-f]{32,64}$/.test(v), ok = hex(L.salt) && hex(L.pin) && hex(L.spare);
-  return { auto: ['week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
+  return { more: o.more === true, auto: ['week', 'month', 'off'].includes(o.auto) ? o.auto : 'week', lock: ok ? { salt: L.salt, pin: L.pin, spare: L.spare, hint: str(L.hint, 80), away: [0, 5, 15, 60].includes(L.away) ? L.away : 15 } : null };
 }
 
 /* ---------- automatic backups ---------- */
@@ -14,7 +14,7 @@ async function backupParts() {
   return { n: P.length, parts: [j.slice(0, -1), ',"pictures":{', ...P.flatMap(([k, v], i) => [(i ? ',' : '') + JSON.stringify(k) + ':', JSON.stringify(v)]), '}}'] };
 }
 const backupDue = () => S.started && !locked && S.auto !== 'off' && Object.keys(S.days).length > 2 && (!S.lastBackup || between(S.lastBackup, today()) >= (S.auto === 'week' ? 7 : 30));
-const AUTO = /^dear-\d{4}-auto-\d{4}-\d\d-\d\d\.json$/;
+const AUTO = /^(little-lantern|dear-\d{4})-auto-\d{4}-\d\d-\d\d\.json$/;
 async function toFolder(parts, name) {
   if (!folder) return false;
   try {
@@ -29,7 +29,7 @@ async function toFolder(parts, name) {
 async function autoBackup() {
   if (backing) return; backing = true;
   try {
-    const name = `dear-${goalYear()}-auto-${today()}.json`, had = !!folder, parts = backupParts(), ok = await toFolder(parts, name);
+    const name = `little-lantern-auto-${today()}.json`, had = !!folder, parts = backupParts(), ok = await toFolder(parts, name);
     if (!ok) sendFile((await parts).parts, 'application/json', name);
     S.lastBackup = today(); save(); if (ui.view === 'settings') render();
     toast(ok ? `Backup saved to your ${folder.name} folder.` : had ? 'Your backup folder was not available, so this backup went to Downloads.' : 'Your planner was backed up to your Downloads folder.', ['Change', () => { go('settings'); $('.bkc')?.scrollIntoView({ block: 'center' }); }], 9000);
@@ -39,8 +39,8 @@ async function autoBackup() {
 // Waits for a click, because browsers only allow saving to a folder just after one.
 addEventListener('click', e => { if (e.isTrusted && typeof S === 'object' && S && !ui.locked && !$('dialog') && backupDue() && !e.target.closest?.('.bkc,a')) autoBackup(); });
 async function pickFolder() {
-  let f; try { f = await showDirectoryPicker({ id: 'dear-backups', mode: 'readwrite', startIn: 'documents' }); } catch (e) { if (e.name !== 'AbortError') toast('This browser did not allow that folder. Choose a different one, or keep using Downloads.'); return; }
-  folder = f; const ok = await toFolder(backupParts(), `dear-${goalYear()}-auto-${today()}.json`);
+  let f; try { f = await showDirectoryPicker({ id: 'lantern-backups', mode: 'readwrite', startIn: 'documents' }); } catch (e) { if (e.name !== 'AbortError') toast('This browser did not allow that folder. Choose a different one, or keep using Downloads.'); return; }
+  folder = f; const ok = await toFolder(backupParts(), `little-lantern-auto-${today()}.json`);
   if (!ok) { folder = null; return toast('Nothing could be saved in that folder. Choose a different one.'); }
   S.lastBackup = today(); let kept = true; try { await Vault.run('readwrite', o => o.put(f, 'folder')); } catch (_) { kept = false; }
   save(); render(); toast(kept ? `First backup saved in ${f.name}.` : `Backup saved in ${f.name}, but this browser cannot remember the folder. Later ones will go to Downloads.`, null, 10000);
@@ -78,7 +78,7 @@ function lockNow(then) {
     tell(wrong % 5 === 0 ? 'Too many tries. Wait 30 seconds.' : spare ? 'That is not the rescue code.' : 'That is not the PIN.' + (wrong > 1 && S.lock.hint ? ` Your hint: ${S.lock.hint}` : ''));
     if (lively()) $('.lockbox')?.animate([{ transform: 'none' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'none' }], { duration: 260 });
   };
-  const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, s('svg', { viewBox: '-30 -30 60 60', class: 'lockmoon', 'aria-hidden': 'true' }, s('path', { d: 'M8-24A25 25 0 1 0 24 9A20 20 0 0 1 8-24Z' }), s('path', { d: STAR4(13, -9, 8), class: 'tw' })), h('h2', {}, planner()),
+  const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, lantern('locklan'), h('h2', { class: 'script' }, planner()),
     h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare ? 'text' : 'numeric', maxlength: spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
     h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'))); };
   dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked' }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();

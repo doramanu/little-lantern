@@ -1,13 +1,11 @@
 'use strict';
-/* Vision board, meals, supplements, breaking free, medals, star sign, prayer times and cycle.
+/* Vision board, meals, supplements, breaking free, medals, star sign and cycle.
    Loaded before app.js; it only defines things, app.js starts everything. */
 
-const EXTRAS = { stars: 'Star sign note', week: 'Habit of the week', meals: 'Meals', supps: 'Supplements', quits: 'Breaking free', medals: 'Medals this week', prayer: 'Prayer times', cycle: 'Cycle', vision: 'Vision board' };
+const EXTRAS = { stars: 'Star sign note', week: 'Habit of the week', meals: 'Meals', supps: 'Supplements', quits: 'Breaking free', medals: 'Medals this week', thanks: 'Thank-you moments', cycle: 'Cycle', vision: 'Vision board' };
 const shown = k => S.show[k] !== false;
 const MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['d', 'Dinner'], ['s', 'Snacks']];
-const PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
 const MILES = [1, 3, 7, 14, 30, 60, 100, 180, 365];
-const METHODS = { mwl: ['Muslim World League', 18, 17], isna: ['North America (ISNA)', 15, 15], egypt: ['Egypt', 19.5, 17.5], makkah: ['Umm al-Qura, Makkah', 18.5, 0], karachi: ['Karachi', 18, 18] };
 const CITIES = [['Abu Dhabi', 24.45, 54.38], ['Ahmedabad', 23.02, 72.57], ['Amsterdam', 52.37, 4.9], ['Baghdad', 33.31, 44.37], ['Bengaluru', 12.97, 77.59], ['Berlin', 52.52, 13.4], ['Birmingham', 52.48, -1.9], ['Cairo', 30.04, 31.24], ['Cape Town', -33.92, 18.42], ['Casablanca', 33.57, -7.59], ['Chennai', 13.08, 80.27], ['Chicago', 41.88, -87.63], ['Colombo', 6.93, 79.85], ['Delhi', 28.61, 77.21], ['Dhaka', 23.81, 90.41], ['Doha', 25.29, 51.53], ['Dubai', 25.2, 55.27], ['Houston', 29.76, -95.37], ['Hyderabad, India', 17.39, 78.49], ['Islamabad', 33.68, 73.05], ['Istanbul', 41.01, 28.98], ['Jakarta', -6.21, 106.85], ['Jeddah', 21.49, 39.19], ['Karachi', 24.86, 67.01], ['Kochi', 9.93, 76.27], ['Kolkata', 22.57, 88.36], ['Kuala Lumpur', 3.14, 101.69], ['Kuwait City', 29.38, 47.99], ['Lagos', 6.52, 3.38], ['Lahore', 31.55, 74.34], ['London', 51.51, -.13], ['Los Angeles', 34.05, -118.24], ['Lucknow', 26.85, 80.95], ['Madinah', 24.47, 39.61], ['Makkah', 21.42, 39.83], ['Malé', 4.18, 73.51], ['Manama', 26.23, 50.59], ['Manchester', 53.48, -2.24], ['Melbourne', -37.81, 144.96], ['Mumbai', 19.08, 72.88], ['Muscat', 23.59, 58.41], ['Nairobi', -1.29, 36.82], ['New York', 40.71, -74.01], ['Paris', 48.86, 2.35], ['Pune', 18.52, 73.86], ['Riyadh', 24.71, 46.68], ['Singapore', 1.35, 103.82], ['Srinagar', 34.08, 74.8], ['Sydney', -33.87, 151.21], ['Toronto', 43.65, -79.38]];
 const SIGNS = {
   Aries: ['Mar 21 to Apr 19', [[12, 34], [44, 26], [74, 44], [86, 66]]], Taurus: ['Apr 20 to May 20', [[10, 14], [36, 42], [50, 56], [66, 44], [90, 16], [50, 56], [38, 78]]],
@@ -21,20 +19,20 @@ const NOTES = ['Begin with the smallest thing. It opens the door to the rest.', 
 const MEDALS = [['tasks', 'Tasks'], ['habits', 'Habits'], ['water', 'Water'], ['sleep', 'Sleep'], ['move', 'Movement'], ['read', 'Reading'], ['focus', 'Focus']];
 
 function lifeSaved(o, { str, num, isDay, isTime, arr, id }) {
-  const p = o.prayer || {}, c = o.cycle || {}, ok = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+  const p = o.place || o.prayer || {}, c = o.cycle || {}, ok = v => typeof v === 'string' && v.length < 400000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
   return {
     show: Object.fromEntries(Object.keys(EXTRAS).map(k => [k, o.show?.[k] !== false])), sign: SIGNS[o.sign] ? o.sign : '', focusHabit: str(o.focusHabit, 40),
     vision: arr(o.vision).slice(0, 24).map(x => ({ id: id(x.id), title: str(x.title, 60), art: ARTS[x.art] ? x.art : 'home', img: ok(x.img) ? x.img : null })),
     supps: arr(o.supps).map(x => ({ id: id(x.id), name: str(x.name, 60) || 'Supplement', note: str(x.note, 40) })),
     quits: arr(o.quits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', since: isDay(x.since) ? x.since : today(), best: num(x.best, 0, 20000, 0), slips: num(x.slips, 0, 99999, 0) })),
-    prayer: { lat: num(p.lat, -90, 90, null), lng: num(p.lng, -180, 180, null), city: str(p.city, 60), method: METHODS[p.method] ? p.method : 'mwl', hanafi: p.hanafi === true },
+    place: { lat: num(p.lat, -90, 90, null), lng: num(p.lng, -180, 180, null), city: str(p.city, 60) },
     cycle: { len: num(c.len, 15, 60, 28), period: num(c.period, 1, 14, 5), starts: [...new Set((Array.isArray(c.starts) ? c.starts : []).filter(isDay))].sort().slice(-60) }
   };
 }
 function lifeDay(d, e, { str, isTime }) {
   for (const f of ['bed', 'wake']) if (isTime(d[f])) e[f] = d[f];
   const m = {}; for (const [k] of MEALS) if (d.meals?.[k]) m[k] = str(d.meals[k], 200); if (Object.keys(m).length) e.meals = m;
-  for (const f of ['supps', 'prayers']) { const q = Object.fromEntries(Object.entries(d[f] || {}).filter(x => x[1] === true)); if (Object.keys(q).length) e[f] = q; }
+  thanksSaved(d, e, str); for (const f of ['supps']) { const q = Object.fromEntries(Object.entries(d[f] || {}).filter(x => x[1] === true)); if (Object.keys(q).length) e[f] = q; }
 }
 
 /* ---------- movement ---------- */
@@ -58,7 +56,7 @@ function sortFly(items, done) {
 }
 let paintedThumbs = {};
 function paintThumbs() {
-  const todo = [...document.querySelectorAll('canvas[data-world]:not([data-done])')]; if (!todo.length) return; const el = todo[0], k = el.dataset.world; el.dataset.done = 1;
+  const todo = [...document.querySelectorAll('canvas[data-world]:not([data-done])')]; if (!todo.length) return; const el = todo[0], k = el.dataset.world; el.dataset.done = 1; if (k in WORLDS) { worldThumb(k, el, () => el.classList.add('ready')); return setTimeout(paintThumbs, 10); }
   if (!paintedThumbs[k]) { const c = document.createElement('canvas'); c.width = 288; c.height = 180; try { Scene.thumb(k, c); } catch (_) { } paintedThumbs[k] = c; }
   el.getContext('2d').drawImage(paintedThumbs[k], 0, 0); el.classList.add('ready'); setTimeout(paintThumbs, 10);
 }
@@ -102,44 +100,6 @@ function visionBoard() {
       : h('div', { class: 'pins ghosts' }, ['home', 'travel', 'glow', 'money'].map((k, i) => h('button', { type: 'button', class: 'pin', style: `--r:${[-2.4, 1.6, -1, 2.6][i]}deg;--d:${i * -.9}s`, onclick: () => { visionDialog({ id: uid(), title: '', art: k, img: null }, true); } }, h('span', { class: 'pic' }, art(k)), h('span', { class: 'cap' }, ARTS[k][0] + '?')))));
 }
 
-/* ---------- prayer times, worked out on this device ---------- */
-function prayerTimes(k, p = S.prayer) {
-  if (p.lat == null || p.lng == null) return null; const R = Math.PI / 180, sin = a => Math.sin(a * R), cos = a => Math.cos(a * R), fix = (a, b) => ((a % b) + b) % b, day0 = date(k), [, fa, ia] = METHODS[p.method];
-  const jd = Date.UTC(day0.getFullYear(), day0.getMonth(), day0.getDate()) / 864e5 + 2440587.5 - p.lng / 360;
-  const sun = j => { const D = j - 2451545, g = fix(357.529 + .98560028 * D, 360), q = fix(280.459 + .98564736 * D, 360), L = fix(q + 1.915 * sin(g) + .02 * sin(2 * g), 360), e = 23.439 - .00000036 * D, RA = fix(Math.atan2(cos(e) * sin(L), cos(L)) / R / 15, 24); let eq = q / 15 - RA; if (eq > 12) eq -= 24; if (eq < -12) eq += 24; return { d: Math.asin(sin(e) * sin(L)) / R, eq }; };
-  const noon = t => 12 - sun(jd + t).eq, at = (ang, t, before) => { const { d } = sun(jd + t), x = (-sin(ang) - sin(d) * sin(p.lat)) / (cos(d) * cos(p.lat)), T1 = Math.acos(x) / R / 15; return noon(t) + (before ? -T1 : T1); };
-  const asrAt = t => { const { d } = sun(jd + t); return at(-Math.atan(1 / ((p.hanafi ? 2 : 1) + Math.tan(Math.abs(p.lat - d) * R))) / R, t); };
-  const o = { fajr: at(fa, 5 / 24, true), sunrise: at(.833, .25, true), dhuhr: noon(.5), asr: asrAt(13 / 24), maghrib: at(.833, .75) }; o.isha = p.method === 'makkah' ? o.maghrib + 1.5 : at(ia, .75);
-  if (![o.sunrise, o.maghrib].every(Number.isFinite)) return null; const night = 24 - (o.maghrib - o.sunrise);   // far north or south, twilight may never end
-  if (!(o.sunrise - o.fajr <= fa / 60 * night) && Math.abs(p.lat) > 47) o.fajr = o.sunrise - fa / 60 * night; if (p.method !== 'makkah' && !(o.isha - o.maghrib <= ia / 60 * night) && Math.abs(p.lat) > 47) o.isha = o.maghrib + ia / 60 * night;
-  const tz = -new Date(day0.getFullYear(), day0.getMonth(), day0.getDate(), 12).getTimezoneOffset() / 60; return Object.fromEntries(Object.entries(o).map(([n, v]) => [n, Math.round((v + tz - p.lng / 15) * 60)]));
-}
-const cl = m => clock(hhmm(((m % 1440) + 1440) % 1440));
-function nextPrayer() { const t = prayerTimes(today()); if (!t) return null; const n = new Date().getHours() * 60 + new Date().getMinutes(), x = PRAYERS.find(([k]) => t[k] > n); if (x) return { name: x[1], at: t[x[0]], in: t[x[0]] - n }; const f = prayerTimes(add(today(), 1)); return f && { name: 'Fajr', at: f.fajr, in: f.fajr + 1440 - n }; }
-function prayerCard() {
-  const p = S.prayer, k = ui.day, hide = h('button', { type: 'button', class: 'mini', onclick: () => hideExtra('prayer') }, 'Hide');
-  if (p.lat == null || p.lng == null) return card('Prayer times', { side: hide }, h('p', { class: 'hint' }, 'Choose your city to see the five daily prayers.'), field('City', h('select', { id: 'p-city', onchange: e => { const c = CITIES[+e.target.value]; if (c) commit(() => Object.assign(S.prayer, { city: c[0], lat: c[1], lng: c[2] })); } }, h('option', { value: '' }, 'Choose a city'), CITIES.map((c, i) => h('option', { value: i }, c[0])))), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: locate }, 'Use my location')));
-  const t = prayerTimes(k), d = peek(k).prayers || {}, nx = k === today() && nextPrayer(), now = new Date().getHours() * 60 + new Date().getMinutes();
-  if (!t) return card('Prayer times', { side: h('button', { type: 'button', class: 'mini', onclick: prayerDialog }, 'Change') }, h('p', { class: 'hint' }, 'The sun does not rise or set here on this day, so follow your local mosque.'));
-  const pos = m => { const f = clamp((m - t.sunrise) / (t.maghrib - t.sunrise), 0, 1); return [20 + f * 260, 96 - Math.sin(f * Math.PI) * 76]; }, up = now >= t.sunrise && now <= t.maghrib, [sx, sy] = up ? pos(now) : [150, 40];
-  return card('Prayer times', { side: h('button', { type: 'button', class: 'mini', id: 'p-edit', onclick: prayerDialog }, p.city || 'Change') },
-    s('svg', { class: 'sunarc', viewBox: '0 0 300 112', 'aria-hidden': 'true' }, s('path', { d: 'M20 96Q58 20 150 20T280 96', class: 'arc' }), s('path', { d: 'M4 97H296', class: 'hor' }), ['dhuhr', 'asr'].map(q => { const [x, y] = pos(t[q]); return s('circle', { cx: x, cy: y, r: 4, class: 'mark' }); }),
-      up ? s('g', { transform: `translate(${sx} ${sy})` }, s('g', { class: 'sunspin' }, Array.from({ length: 8 }, (_, i) => s('path', { d: 'M0-15V-20', transform: `rotate(${i * 45})`, class: 'ray' }))), s('circle', { r: 11, class: 'sun' })) : s('g', { transform: 'translate(150 62)' }, s('path', { d: 'M4-19A19 19 0 1 0 19 6A15 15 0 0 1 4-19Z', class: 'sun' }), s('path', { d: STAR4(24, -16, 6), class: 'sun tw' }))),
-    nx && h('p', { class: 'nextp' }, h('b', {}, nx.name), ` in ${nx.in >= 60 ? Math.floor(nx.in / 60) + 'h ' : ''}${nx.in % 60} min`),
-    h('ul', { class: 'list' }, PRAYERS.map(([q, n]) => h('li', { class: 'task habit' + (d[q] ? ' done' : '') + (nx && nx.name === n && nx.in < 1440 && t[q] > now ? ' nextrow' : '') }, h('label', {}, h('input', { type: 'checkbox', id: 'pr-' + q, checked: !!d[q], onchange: e => { const v = e.target.checked; if (v) sparkle(e); commit(() => { const y = day(k); (y.prayers ||= {})[q] = true; if (!v) delete y.prayers[q]; }); pop('pr-' + q); } }), h('span', { class: 'tx' }, n)), h('b', {}, cl(t[q]))))),
-    h('p', { class: 'hint small' }, Math.abs(-date(k).getTimezoneOffset() / 60 - p.lng / 15) > 3.2 ? `${p.city || 'This place'} is in another time zone. These times are shown in your own.` : 'Worked out from the sun. Your mosque may differ by a few minutes.'));
-}
-function locate() { if (!navigator.geolocation) return toast('This browser cannot find your location. Choose a city instead.'); navigator.geolocation.getCurrentPosition(g => commit(() => Object.assign(S.prayer, { city: 'My location', lat: +g.coords.latitude.toFixed(3), lng: +g.coords.longitude.toFixed(3) })), () => toast('Your location was not available. Choose a city instead.'), { timeout: 12000 }); }
-function prayerDialog() {
-  dialog('Prayer settings', (close, draw) => { const p = S.prayer, set = o => { Object.assign(p, o); save(); render(); draw(); }; return [
-    field('City', h('select', { onchange: e => { const c = CITIES[+e.target.value]; if (c) set({ city: c[0], lat: c[1], lng: c[2] }); } }, h('option', { value: '' }, p.city || 'Choose a city'), CITIES.map((c, i) => h('option', { value: i, selected: c[0] === p.city }, c[0])))),
-    h('div', { class: 'grid2' }, field('Latitude', h('input', { type: 'number', step: 'any', min: -90, max: 90, value: p.lat, onchange: e => { const v = parseFloat(e.target.value); if (Math.abs(v) <= 90) set({ lat: v, city: 'My place' }); } })), field('Longitude', h('input', { type: 'number', step: 'any', min: -180, max: 180, value: p.lng, onchange: e => { const v = parseFloat(e.target.value); if (Math.abs(v) <= 180) set({ lng: v, city: 'My place' }); } }))),
-    field('Calculation', h('select', { onchange: e => set({ method: e.target.value }) }, Object.entries(METHODS).map(([k, m]) => h('option', { value: k, selected: k === p.method }, m[0])))), h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: p.hanafi, onchange: e => set({ hanafi: e.target.checked }) }), h('span', {}, 'Later Asr (Hanafi)')),
-    h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: () => { close(); hideExtra('prayer'); } }, 'Hide prayer times'), h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))]; });
-}
-const hideExtra = k => { commit(() => S.show[k] = false); toast(`${EXTRAS[k]} is hidden. You can bring it back in Settings.`, ['Undo', () => commit(() => S.show[k] = true)]); };
-
-/* ---------- cycle ---------- */
 const between = (a, b) => Math.round((date(b) - date(a)) / 864e5);
 function cycleInfo(k) {
   const c = S.cycle, past = c.starts.filter(x => x <= k); if (!past.length) return null; const gaps = c.starts.slice(1).map((x, i) => between(c.starts[i], x)).filter(g => g >= 15 && g <= 60).slice(-6), len = gaps.length >= 2 ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : c.len;
@@ -192,8 +152,8 @@ function weekHabit() {
   return card('Habit of the week', {}, h('select', { id: 'hotw', 'aria-label': 'Habit of the week', onchange: e => commit(() => S.focusHabit = e.target.value) }, live.map(y => h('option', { value: y.id, selected: y === x }, y.name))), h('div', { class: 'wdots' }, w.map((k, i) => h('button', { type: 'button', id: 'wd' + i, disabled: k > today() || k < x.from, 'aria-pressed': String(!!peek(k).habits[x.id]), 'aria-label': `${x.name}, ${longDate(k)}`, class: k === today() ? 'now' : '', onclick: e => { const v = !peek(k).habits[x.id]; if (v) sparkle(e, 14); commit(() => { if (v) day(k).habits[x.id] = true; else delete day(k).habits[x.id]; }); pop('wd' + i, 1.25); } }, DAYS[i][0]))), h('p', { class: 'hint' }, `${n} of 7 this week${n === 7 ? '. A perfect week!' : ''}`));
 }
 function glance() {
-  if (ui.day !== today()) return null; const out = [], n = shown('prayer') && nextPrayer(), d = peek(today()).supps || {}, left = S.supps.filter(x => !d[x.id]).length, q = S.quits.map(x => [between(x.since, today()), x.name]).sort((a, b) => b[0] - a[0])[0];
-  if (n) out.push([n.name, `at ${cl(n.at)}`]); if (shown('supps') && left) out.push([plural(left, 'supplement'), 'still to take']); if (shown('quits') && q && q[0] > 0) out.push([plural(q[0], 'day') + ' free', q[1]]);
+  if (ui.day !== today()) return null; const out = [], d = peek(today()).supps || {}, left = S.supps.filter(x => !d[x.id]).length, q = S.quits.map(x => [between(x.since, today()), x.name]).sort((a, b) => b[0] - a[0])[0];
+  if (shown('thanks') && !Object.keys(peek(today()).thanks || {}).length) out.push(['A thank-you', 'to start the day']); if (shown('supps') && left) out.push([plural(left, 'supplement'), 'still to take']); if (shown('quits') && q && q[0] > 0) out.push([plural(q[0], 'day') + ' free', q[1]]);
   const ny = today().slice(5) >= '11-01' && { date: `${+today().slice(0, 4) + 1}-01-01`, name: String(+today().slice(0, 4) + 1) }; for (const c of shown('counts') ? [nextCount()[0], ny] : []) if (c) { const n = between(today(), c.date); out.push([n ? plural(n, 'day') : 'Today', n ? 'until ' + c.name : c.name, 'nook']); }
   if (needNote()) out.unshift(['One note', 'for your memory jars', '#jarnote']);
   const bk = backupChip(); if (bk) out.push(bk);
@@ -202,7 +162,7 @@ function glance() {
 
 /* ---------- the Care page ---------- */
 function viewCare() {
-  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('shop') && shopCard(), on('supps') && suppCard()], [on('quits') && quitCard(), on('self') && selfCard(), on('medals') && medalCard()], [on('prayer') && prayerCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('shop') && shopCard(), on('supps') && suppCard()], [on('quits') && quitCard(), on('self') && selfCard(), on('medals') && medalCard()], [on('thanks') && thanksCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Care'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'cpd' }), h('strong', {}, longDate(k)), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'cnd' }), k !== today() && h('button', { type: 'button', class: 'mini', onclick: () => go('care') }, 'Today'))),
     cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => go('settings') }, 'Open Settings')))];
 }
