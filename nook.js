@@ -36,7 +36,7 @@ const PNAMES = { '': 'Follow the real sky', dawn: 'Sunrise', day: 'Daytime', dus
 function sunTimes() { const t = sunAt(today()); return t && t[0] > 180 && t[0] < 600 && t[1] > 900 && t[1] < 1330 ? t : [390, 1080]; }
 function phaseNow() { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), [r, q] = sunTimes(); return m > r - 60 && m < r + 75 ? 'dawn' : m > q - 75 && m < q + 45 ? 'dusk' : m >= r + 75 && m <= q - 75 ? 'day' : 'night'; }
 function paintSky(el) {
-  const ph = S.sky || phaseNow(); el.dataset.ph = ph; if (isWorld()) return; PAL[S.theme][ph].split(' ').forEach((c, i) => el.style.setProperty('--' + PKEYS[i], c));
+  const ph = S.sky || phaseNow(); el.dataset.ph = ph; if (isView()) { el.dataset.ink = darkInk(S.vista, ph) ? 'dark' : 'light'; Vista.sky(ph); } else if (!isWorld()) PAL[S.theme][ph].split(' ').forEach((c, i) => el.style.setProperty('--' + PKEYS[i], c));
   el.querySelectorAll('.phs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === S.sky)));
 }
 const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -96,16 +96,16 @@ function ornament() {
 function banner(k, hello, facts, next) {
   const now = today(), hs = habitsOn(k), d = peek(k), max = innerWidth < 760 ? 6 : 14, show = hs.slice(0, max), n = show.length, on = hs.filter(x => d.habits[x.id]).length, X = i => (i + .5) / n * 100, sag = i => { const f = (i + .5) / n * 3; return Math.sin((f % 1) * Math.PI) * 22; };
   const line = 'M0 0' + [0, 1, 2].map(i => `Q${100 + i * 200} 56 ${200 + i * 200} 0`).join('');
-  const el = h('div', { class: 'bn' + (isWorld() ? ' wbn' : '') + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, scenery(),
-    n > 0 && !isWorld() && h('div', { class: 'orns' }, s('svg', { class: 'ostring', viewBox: '0 0 600 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: line })),
+  const el = h('div', { class: 'bn' + (isView() ? ' vbn' : isWorld() ? ' wbn' : '') + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, !isView() && scenery(), n > 0 && isView() && viewHabits(show, k, d),
+    n > 0 && !isView() && !isWorld() && h('div', { class: 'orns' }, s('svg', { class: 'ostring', viewBox: '0 0 600 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: line })),
       show.map((x, i) => h('button', { type: 'button', class: 'orn' + (d.habits[x.id] ? ' on' : ''), id: 'or-' + x.id, style: `left:${X(i)}%;top:${sag(i).toFixed(0)}px;--c:${TINTS[i % 6]};--d:${-i * .7}s`, 'aria-pressed': String(!!d.habits[x.id]), 'aria-label': x.name, onclick: e => toggleHabit(x, k, e) }, ornament(), h('span', { class: 'tip' }, x.name)))),
     h('div', { class: 'bntext' }, h('h1', {}, k === now ? hello : fmt(k, { weekday: 'long' })),
       h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'pd' }), h('strong', {}, k === now ? longDate(k) : fmt(k, { month: 'long', day: 'numeric', year: 'numeric' })), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'nd' }), k !== now ? h('button', { type: 'button', class: 'mini', onclick: () => go('today') }, 'Back to today') : h('span', { id: 'clock', 'aria-hidden': 'true' })),
       h('p', {}, facts.length ? facts.join(', ') + '.' : 'A clear sky. Add one small thing to begin.', next && h('span', {}, ` Next is ${next.text} at ${clock(next.time)}.`))),
-    !isWorld() && h('div', { class: 'bnside' }, scoreMoon(k)), !isWorld() && palSpot(),
-    h('div', { class: 'bntop' }, themeButton(), !isWorld() && h('div', { class: 'phs', role: 'group', 'aria-label': 'Sky' }, SKYMODES.map(m => h('button', { type: 'button', id: 'ph-' + (m || 'auto'), 'data-m': m, 'aria-label': PNAMES[m], title: PNAMES[m], onclick: () => { S.sky = m; save(); paintSky($('#bn')); } }, icon('p' + (m || 'auto')))))),
+    (isView() || !isWorld()) && h('div', { class: 'bnside' }, scoreMoon(k)), !isWorld() && palSpot(),
+    h('div', { class: 'bntop' }, themeButton(), viewButton(), (isView() || !isWorld()) && h('div', { class: 'phs', role: 'group', 'aria-label': 'Sky' }, SKYMODES.map(m => h('button', { type: 'button', id: 'ph-' + (m || 'auto'), 'data-m': m, 'aria-label': PNAMES[m], title: PNAMES[m], onclick: () => { S.sky = m; save(); paintSky($('#bn')); } }, icon('p' + (m || 'auto')))))),
     k === now && h('div', { class: 'dayline', title: 'How much of the day has passed', 'aria-hidden': 'true' }, h('i', { id: 'dayline' })));
-  paintSky(el); return el;
+  if (isView()) Vista.mount(el, S.vista, S.sky || phaseNow()); paintSky(el); return el;
 }
 function toggleHabit(x, k, e) {
   const v = !peek(k).habits[x.id]; if (v) sparkle(e, 16); commit(() => { if (v) day(k).habits[x.id] = true; else delete day(k).habits[x.id]; }); if (!v) return;
@@ -237,7 +237,7 @@ function breatheCard() {
     h('h3', { class: 'sh3' }, 'Soft sounds'), soundPicker(), h('div', { class: 'row mid', style: 'margin-top:14px' }, h('button', { type: 'button', class: 'quiet', id: 'gaze', onclick: lookAway }, 'Rest your eyes for 20 seconds')));
 }
 function nookTick() {
-  const bn = $('#bn'); if (bn && !S.sky && phaseNow() !== bn.dataset.ph) paintSky(bn);
+  const bn = $('#bn'); if (bn && isView()) Vista.wake(); if (bn && !S.sky && phaseNow() !== bn.dataset.ph) paintSky(bn);
   if (document.documentElement.hasAttribute('data-dark') !== wantsDark()) applyTheme();
   const b = ui.breath; if (b) { const t = (Date.now() - b.start) / 1000, left = b.len * 60 - t; if (left <= 0) { ui.breath = null; if (ui.view === 'nook') render(); toast('Lovely. Carry that calm with you.'); } else if ($('#btxt')) { $('#btxt').textContent = t % 10 < 4 ? 'Breathe in' : 'Breathe out'; $('#bleft').textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left`; } }
 }

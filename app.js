@@ -19,6 +19,7 @@ function fill(el, props, kids) {
 const h = (t, p, ...k) => fill(document.createElement(t), p, k);
 const s = (t, p, ...k) => fill(document.createElementNS('http://www.w3.org/2000/svg', t), p, k);
 const PATHS = {
+  view: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01',
   ...PATHS_MORE,
   today: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   home: 'M4 11.5L12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6',
@@ -83,7 +84,7 @@ function normalise(o) {
   }
   const t = o.timer || {};
   return {
-    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), ...lettersSaved(o, { str, isDay, arr, id }), ...wishesSaved(o, { str, num, isDay, arr, id }), ...specialSaved(o, { str, isDay, arr, id }), ...bookSaved(o, { str }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
+    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), ...lettersSaved(o, { str, isDay, arr, id }), ...wishesSaved(o, { str, num, isDay, arr, id }), ...specialSaved(o, { str, isDay, arr, id }), ...bookSaved(o, { str }), ...vistaSaved(o), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
     ...cupsSaved(o, num), targets: { water: Number.isFinite(T.water) ? clamp(toMl(Math.max(0, T.water)), 0, 20000) : 2000, sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null })),
