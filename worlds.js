@@ -1,9 +1,9 @@
 'use strict';
 /* Little Lantern's picture worlds, its logo, and the three cards at the top of Today. Loaded before app.js; it only defines things. */
 
-const LAN = { noel: 'red', sakura: 'pink', lagoon: 'teal', celestial: 'purple', cafe: 'mono', book: 'green', paper: 'blue', coast: 'teal', alpine: 'olive', garden: 'purple', ink: 'mono' };
+const LAN = { noel: 'red', sakura: 'pink', lagoon: 'teal', celestial: 'purple', cafe: 'mono', book: 'green', paper: 'blue', coast: 'teal', alpine: 'olive', garden: 'purple', ink: 'mono', dear: 'dear' };
 const WORLDS = {
-  book: { w: 1371, h: 402 }, coast: { w: 1362, h: 486 }, alpine: { w: 1350, h: 454 }, garden: { w: 1363, h: 437 }, ink: { w: 1358, h: 418 }, paper: null
+  book: { w: 1371, h: 402 }, coast: { w: 1362, h: 486 }, alpine: { w: 1350, h: 454 }, garden: { w: 1363, h: 437 }, ink: { w: 1358, h: 418 }, dear: { w: 1314, h: 444 }, paper: null
 };
 const isWorld = () => S.theme in WORLDS;
 const lantern = (cls, th = S.theme) => h('img', { class: 'lan1 ' + (cls || ''), src: `art/lantern-${LAN[th]}.webp`, alt: '', draggable: 'false' });
@@ -20,7 +20,8 @@ function pictureScene() {
     coast: () => [s('g', { class: 'wbeam' }, p('M1118 134L760 92V196Z', 'wray')), lamp(1118, 134, 60, 1), many(26, i => p(`M${700 + r() * 130} ${382 + r() * 60}h${8 + r() * 16}`, 'wglint', D(r() * 4))), many(20, i => p(`M${r() * 760} ${392 + r() * 84}q9-4 18 0`, 'wglint far', D(r() * 5))), many(4, i => s('g', { class: 'wgull', style: D(i * 9) + `;--w:${34 + i * 5}s` }, p(`M-40 ${96 + i * 34}q9-9 16 0q8-9 17 0`, 'wbird')))],
     alpine: () => [lamp(1122, 317, 80, 1), lamp(1208, 319, 62, 2.6), many(5, i => c(1157, 172, 7, 'wsmoke', D(i * 1.5))), many(26, i => c(r() * 1100, 12 + r() * 130, .8 + r() * 1.3, 'tw2', D(r() * 6))), s('g', {}, many(60, i => c(r() * 1350, -8, 1.4 + r() * 2.6, 'wsnow', D(r() * 16) + `;--w:${(9 + r() * 9).toFixed(1)}s`)))],
     garden: () => [lamp(410, 392, 74, 1), lamp(608, 335, 58, 2), lamp(749, 298, 50, 3.4), lamp(1010, 190, 170, 1.7), many(30, i => c(330 + r() * 640, 20 + r() * 90, .8 + r() * 1.2, 'tw2', D(r() * 6))), many(26, i => c(120 + r() * 1130, 210 + r() * 210, 2.4, 'wfly', D(r() * 9) + `;--x:${(r() * 90 - 45).toFixed(0)}px;--y:${(-20 - r() * 60).toFixed(0)}px;--w:${(6 + r() * 6).toFixed(1)}s`))],
-    ink: () => [steam(910, 300, .8), many(7, i => c([826, 843, 861, 884, 905, 924, 940][i], [6, 4, 2, 1, 2, 4, 6][i], 9, 'wflame', D(i * .7)))]
+    ink: () => [steam(910, 300, .8), many(7, i => c([826, 843, 861, 884, 905, 924, 940][i], [6, 4, 2, 1, 2, 4, 6][i], 9, 'wflame', D(i * .7)))],
+    dear: () => [many(9, i => c([1091, 637, 1128, 1176, 1204, 1150, 1112, 835, 896][i], [100, 384, 232, 236, 262, 306, 268, 240, 250][i], [4, 4, 2.2, 1.8, 2.4, 2, 1.6, 2, 1.7][i], 'tw2', D(i * 1.7))), s('g', {}, many(16, i => { const x = r() * 1300, z = .7 + r() * .7; return p(`M${x} -14q${7 * z} -${9 * z} ${14 * z} 0q-${2 * z} ${11 * z} -${7 * z} ${13 * z}q-${6 * z} -${4 * z} -${7 * z} -${13 * z}Z`, 'wsnow wpet' + (i % 3 ? '' : ' two'), D(r() * 20) + `;--w:${(12 + r() * 9).toFixed(1)}s`); }))]
   }[th]();
   const box = { viewBox: `0 0 ${w.w} ${w.h}`, preserveAspectRatio: th === 'coast' || th === 'garden' ? 'xMaxYMid slice' : 'xMaxYMax slice', 'aria-hidden': 'true' };
   return h('div', { class: 'bscene', 'aria-hidden': 'true' }, s('svg', { ...box, class: 'wpic' }, s('image', { href: `art/${th}.webp`, width: w.w, height: w.h })), s('svg', { ...box, class: 'wlive' }, s('defs', {}, s('radialGradient', { id: 'wglow' }, s('stop', { offset: 0, 'stop-color': '#ffc56a', 'stop-opacity': .62 }), s('stop', { offset: 1, 'stop-color': '#ffb04a', 'stop-opacity': 0 })), s('linearGradient', { id: 'wbeam1', x1: 1, x2: 0 }, s('stop', { offset: 0, 'stop-color': '#fff3c4', 'stop-opacity': .85 }), s('stop', { offset: 1, 'stop-color': '#fff3c4', 'stop-opacity': 0 }))), live));
@@ -31,7 +32,7 @@ function themeDialog() {
 }
 // Small pictures for the theme picker.
 function worldThumb(k, cv, done) {
-  const c = cv.getContext('2d'), W = cv.width, H = cv.height, bar = { book: '#0d2a22', coast: '#f1f4f2', alpine: '#06231d', garden: '#1a1230', ink: '#ffffff', paper: '#fbf4e8' }[k], card = { book: '#f0e0c4', coast: '#e6f5f2', alpine: '#1a4338', garden: '#2a1f3d', ink: '#ffffff', paper: '#fffaf0' }[k], line = { paper: '#3c62ad', ink: '#111111' }[k];
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, bar = { book: '#0d2a22', coast: '#f1f4f2', alpine: '#06231d', garden: '#1a1230', ink: '#ffffff', paper: '#fbf4e8', dear: '#fdeedd' }[k], card = { book: '#f0e0c4', coast: '#e6f5f2', alpine: '#1a4338', garden: '#2a1f3d', ink: '#ffffff', paper: '#fffaf0', dear: '#fff5e9' }[k], line = { paper: '#3c62ad', ink: '#111111', dear: '#850b22' }[k];
   const rest = () => { c.fillStyle = { coast: '#d3eae9' }[k] || bar; c.fillRect(0, H * .56, W, H * .44); c.fillStyle = card; for (let i = 0; i < 3; i++) { c.beginPath(); c.roundRect(W * (.05 + i * .31), H * .64, W * .28, H * .3, 6); c.fill(); if (line) { c.strokeStyle = line; c.lineWidth = 1.5; c.stroke(); } } done(); };
   if (!WORLDS[k]) { c.fillStyle = bar; c.fillRect(0, 0, W, H); c.fillStyle = '#17181c'; c.font = `700 ${H * .17}px Constantia,Georgia,serif`; c.fillText('Good morning', W * .06, H * .3); c.fillStyle = line; c.fillRect(W * .06, H * .4, W * .42, 3); return rest(); }
   const im = new Image(), w = WORLDS[k]; im.onload = () => { const z = H * .58 / w.h, sw = W / z; c.drawImage(im, w.w - sw, 0, sw, w.h, 0, 0, W, H * .58); rest(); }; im.onerror = rest; im.src = `art/${k}.webp`;

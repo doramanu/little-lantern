@@ -62,7 +62,7 @@ function paintThumbs() {
 }
 // The new world opens out from where you tapped.
 function changeTheme(k, after) {
-  const b = document.getElementById('th-' + k)?.getBoundingClientRect(), x = b ? b.left + b.width / 2 : innerWidth / 2, y = b ? b.top + b.height / 2 : innerHeight / 2, act = () => { S.theme = k; applyTheme(); after(); };
+  const b = document.getElementById('th-' + k)?.getBoundingClientRect(), x = b ? b.left + b.width / 2 : innerWidth / 2, y = b ? b.top + b.height / 2 : innerHeight / 2, act = () => { keepWorld(k); applyTheme(); after(); };
   if (!document.startViewTransition || !lively()) return act(); const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)), v = document.startViewTransition(act);
   v.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 850, easing: 'cubic-bezier(.6,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
 }

@@ -4,7 +4,8 @@
 Object.assign(EXTRAS, { steps: 'Weekly goal steps', gallery: 'Photos and notes of the year' });
 function pagesSaved(o, { str, arr, id }) {
   const m = {}; for (const [k, v] of Object.entries(o.months || {})) if (/^\d{4}-(0[1-9]|1[0-2])$/.test(k) && v && typeof v === 'object') m[k] = { word: str(v.word, 120), aims: arr(v.aims).slice(0, 12).map(x => ({ id: id(x.id), text: str(x.text, 200) || 'Aim', done: !!x.done })), good: str(v.good, 2000), learn: str(v.learn, 2000), next: str(v.next, 2000) };
-  return { months: m };
+  const q = o.mt || {};
+  return { months: m, mt: { on: q.on !== false, map: MONTHWORLDS.map((d, i) => Object.hasOwn(THEMES, q.map?.[i]) ? q.map[i] : d), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
 }
 // Fields added to every goal: the seasons it grows in (1 to 4) and its picture from the vision board.
 const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.filter(n => [1, 2, 3, 4].includes(n)))].sort() : [], pic: x.pic ? str(x.pic, 40) : null });
@@ -106,4 +107,21 @@ function yearGallery(y) {
   const N = Object.entries(S.days).filter(([k, d]) => k.startsWith(y) && d.jar?.length).sort((a, b) => a[0] < b[0] ? 1 : -1).flatMap(([k, d]) => d.jar.map(n => ({ k, n }))), J = [...new Map(N.map(({ n }) => [n.j, jarName(n.j) || n.n])).entries()], cur = J.some(([j]) => j === ui.yjar) ? ui.yjar : 'all', L = N.filter(({ n }) => cur === 'all' || n.j === cur), T9 = Object.entries(S.days).filter(([k, d]) => k.startsWith(y) && Object.values(d.thanks || {}).some(Boolean)).length;
   return h('div', { class: 'cols two2 yg' }, card('Photos', { side: P.length > 12 && h('button', { type: 'button', class: 'mini', id: 'allpics', onclick: () => { ui.allpics = !ui.allpics; render(); } }, ui.allpics ? 'Show fewer' : `Show all ${P.length}`) }, P.length ? h('div', { class: 'pics' }, P.slice(0, max).map(({ k, p }, i) => h('button', { type: 'button', class: 'snap', style: `--r:${[-2.5, 1.8, -1.2, 2.4][i % 4]}deg`, 'aria-label': p.note || longDate(k), onclick: () => picDialog(k, p) }, picImg(p), h('span', {}, p.note || fmt(k, { month: 'short', day: 'numeric' }))))) : h('p', { class: 'hint' }, 'Little pictures you add to your days gather here.')),
     card('From your jars', {}, N.length ? [J.length > 1 && choice('yj', [['all', 'All'], ...J], cur, v => { ui.yjar = v; render(); }, 'Jar'), h('ul', { class: 'lines', 'data-keep': 'yjars' }, L.map(({ k, n }) => h('li', {}, h('button', { type: 'button', onclick: () => { ui.day = k; ui.view = 'today'; render(); scrollTo(0, 0); } }, fmt(k, { month: 'short', day: 'numeric' })), h('span', {}, n.t))))] : h('p', { class: 'hint' }, 'Every note you fold into a jar this year can be read here.'), T9 > 0 && h('p', { class: 'hint' }, `You wrote a thank-you on ${plural(T9, 'day')}.`)));
+}
+
+/* ---------- a theme for every month ---------- */
+const MONTHWORLDS = ['alpine', 'dear', 'ink', 'sakura', 'garden', 'coast', 'lagoon', 'celestial', 'paper', 'book', 'cafe', 'noel'];
+const monthWorld = () => S.mt.map[+today().slice(5, 7) - 1];
+// A theme you choose yourself stays until the month ends.
+function keepWorld(k) { S.theme = k; S.mt.hold = S.mt.on && k !== monthWorld() ? today().slice(0, 7) : ''; }
+function followMonth() { if (!S.mt.on || S.mt.hold === today().slice(0, 7) || S.theme === monthWorld()) return false; S.theme = monthWorld(); return true; }
+function sayMonth(old) {
+  if ($('dialog')) return setTimeout(() => sayMonth(old), 1000);
+  toast(`${fmt(today(), { month: 'long' })} brings ${THEMES[S.theme]}.`, [`Keep ${THEMES[old]}`, () => { keepWorld(old); save(); applyTheme(); render(); }], 15000);
+}
+function monthThemes() {
+  const now = +today().slice(5, 7) - 1, redo = f => { f(); followMonth(); save(); applyTheme(); render(); };
+  return card('A theme for every month', { class: 'span' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'mt-on', checked: S.mt.on, onchange: e => redo(() => { S.mt.on = e.target.checked; S.mt.hold = ''; }) }), h('span', {}, 'Change the theme with the months')),
+    h('p', { class: 'hint' }, S.mt.on ? 'If you choose a theme yourself, it stays until the month ends.' : 'Your theme stays the same all year.'),
+    S.mt.on && h('div', { class: 'mths' }, S.mt.map.map((k, i) => { const n = fmt(`2027-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }); return h('div', { class: 'mth' + (i === now ? ' now' : '') }, h('canvas', { width: 288, height: 180, 'data-world': k, 'aria-hidden': 'true' }), h('label', { for: 'mt-' + i }, n), h('select', { id: 'mt-' + i, onchange: e => redo(() => { S.mt.map[i] = e.target.value; if (i === now) S.mt.hold = ''; }) }, Object.entries(THEMES).map(([v, t]) => h('option', { value: v, selected: v === k }, t)))); })));
 }
