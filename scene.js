@@ -428,9 +428,9 @@ const Scene = (() => {
   }
 
   /* ---------- Moving lights ---------- */
-  const FAR = { cloud: ['#f3f8ff', '#dfebfb', '255,255,255'], academy: ['#f5e7cf', '#ead3ae', '255,206,120'], hollow: ['#5c4183', '#8a68a8', '255,170,80'], treat: ['#33261d', '#231913', '255,150,60'], wish: ['#fff0f2', '#fde2e8', '255,255,255'], book: ['#12352b', '#0a211b', '255,190,100'], garden: ['#1b1335', '#120c22', '190,140,255'], coast: ['#e4f3f2', '#c6e2e2', '255,255,255'], alpine: ['#0a1842', '#050b24', '120,165,240'], paper: ['#fcf6ea', '#f8efdf', '120,150,210'], ink: ['#ffffff', '#ffffff', '0,0,0'], dear: ['#fff1e2', '#fbe4d2', '226,90,110'] };
+  const FAR = { cloud: ['#f3f8ff', '#dfebfb', '255,255,255'], academy: ['#f5e7cf', '#ead3ae', '255,206,120'], hollow: ['#5c4183', '#8a68a8', '255,170,80'], treat: ['#33261d', '#231913', '255,150,60'], wish: ['#fff0f2', '#fde2e8', '255,255,255'], hour: ['#0e0809', '#070405', '255,60,50'], sunny: ['#fffaec', '#fdefcf', '255,214,110'], book: ['#12352b', '#0a211b', '255,190,100'], garden: ['#1b1335', '#120c22', '190,140,255'], coast: ['#e4f3f2', '#c6e2e2', '255,255,255'], alpine: ['#0a1842', '#050b24', '120,165,240'], paper: ['#fcf6ea', '#f8efdf', '120,150,210'], ink: ['#ffffff', '#ffffff', '0,0,0'], dear: ['#fff1e2', '#fbe4d2', '226,90,110'] };
   // The same skies in their evening look.
-  const FARE = { cloud: ['#16223f', '#0c1428', '150,190,255'], academy: ['#161c34', '#0c1020', '255,190,96'], hollow: ['#22123a', '#120920', '255,150,60'], treat: ['#15100d', '#0b0807', '255,140,50'], wish: ['#2f1420', '#1d0b14', '255,170,150'], book: ['#0a1f19', '#04100c', '255,180,90'], garden: ['#100a20', '#090513', '170,120,240'], coast: ['#13263f', '#081424', '255,226,160'], alpine: ['#050a20', '#02040f', '255,180,90'], ink: ['#0d0d0d', '#0d0d0d', '255,255,255'], dear: ['#33101b', '#1c070e', '240,120,130'] }, lit = {};
+  const FARE = { cloud: ['#16223f', '#0c1428', '150,190,255'], academy: ['#161c34', '#0c1020', '255,190,96'], hollow: ['#22123a', '#120920', '255,150,60'], treat: ['#15100d', '#0b0807', '255,140,50'], wish: ['#2f1420', '#1d0b14', '255,170,150'], hour: ['#070405', '#020101', '255,50,40'], sunny: ['#2f1d0d', '#1d1207', '255,200,100'], book: ['#0a1f19', '#04100c', '255,180,90'], garden: ['#100a20', '#090513', '170,120,240'], coast: ['#13263f', '#081424', '255,226,160'], alpine: ['#050a20', '#02040f', '255,180,90'], ink: ['#0d0d0d', '#0d0d0d', '255,255,255'], dear: ['#33101b', '#1c070e', '240,120,130'] }, lit = {};
   let look = {};
   const far = () => look.far || (look.eve && FARE[theme]) || FAR[theme], soft = () => theme === 'coast' && !look.eve;
   function world(c) { const [a, b, g] = far(); c.fillStyle = vgrad(c, 0, H, [[0, a], [1, b]]); c.fillRect(0, 0, W, H); if (theme !== 'ink' && theme !== 'paper') { glow(c, W * .9, H * .85, W * .32, g, soft() ? .5 : .1); glow(c, W * .35, H * .2, W * .4, g, soft() ? .4 : .06); } }
@@ -443,7 +443,7 @@ const Scene = (() => {
       else if (theme === 'cloud') { m.y += dt * 150 * m.s; if (m.y > H + 20) { m.y = -20; m.x = Math.random() * W; } c.strokeStyle = look.eve ? 'rgba(170,205,255,.22)' : 'rgba(90,140,205,.20)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x, m.y - 12 * m.z); c.stroke(); }
       else if (theme === 'book') { m.y += dt * 620 * m.s; m.x -= dt * 26; if (m.y > H + 30) { m.y = -30; m.x = Math.random() * (W + 60); } c.strokeStyle = `rgba(200,225,215,${(.10 + m.z * .12).toFixed(2)})`; c.lineWidth = 1; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(m.x + 1, m.y - 20 * m.z); c.stroke(); }
       else if (theme === 'alpine') { m.y += dt * 30 * m.s; m.x += dt * Math.sin(t * .6 + m.p) * 14; if (m.y > H + 10) { m.y = -10; m.x = Math.random() * W; } c.fillStyle = `rgba(255,255,255,${(.25 + m.z * .45).toFixed(2)})`; c.beginPath(); c.arc(m.x, m.y, 1 + m.z * 2, 0, 7); c.fill(); }
-      else if (theme === 'garden' || theme === 'coast' || theme === 'academy' || (look.eve && theme !== 'ink')) { m.a += dt * Math.sin(t * .4 + m.p); m.x += Math.cos(m.a) * 9 * m.s * dt; m.y += Math.sin(m.a) * 9 * m.s * dt - 3 * dt; if (m.y < -20) m.y = H + 20; if (m.x < -30) m.x = W + 30; if (m.x > W + 30) m.x = -30; c.globalAlpha = .1 + .7 * Math.pow(.5 + .5 * Math.sin(t * m.s * 1.4 + m.p), 2); const r = 22 * m.z; c.drawImage(sprite(m.col), m.x - r, m.y - r, r * 2, r * 2); c.globalAlpha = 1; }
+      else if (theme === 'hour' || theme === 'sunny' || theme === 'garden' || theme === 'coast' || theme === 'academy' || (look.eve && theme !== 'ink')) { m.a += dt * Math.sin(t * .4 + m.p); m.x += Math.cos(m.a) * 9 * m.s * dt; m.y += Math.sin(m.a) * 9 * m.s * dt - 3 * dt; if (m.y < -20) m.y = H + 20; if (m.x < -30) m.x = W + 30; if (m.x > W + 30) m.x = -30; c.globalAlpha = .1 + .7 * Math.pow(.5 + .5 * Math.sin(t * m.s * 1.4 + m.p), 2); const r = 22 * m.z; c.drawImage(sprite(m.col), m.x - r, m.y - r, r * 2, r * 2); c.globalAlpha = 1; }
     }
     if (look.px) return; const n = theme === 'ink' ? 'mono' : lanOf(theme), im = lit[n] ||= Object.assign(new Image(), { src: `art/lantern-${n}.webp` }); if (!im.complete || !im.naturalWidth) return;
     if (!floats.length) floats = Array.from({ length: W < 700 ? 3 : 7 }, (_, i) => ({ x: Math.random(), y: Math.random() * 1.2, z: .35 + Math.random() * .5, p: i * 2.1 }));
@@ -452,6 +452,7 @@ const Scene = (() => {
   }
   const LOOK = {
     cloud: { n: 46, cols: ['120,170,230', '120,170,230'], burst: ['120,175,240', '255,236,190', '190,215,250'] }, academy: { n: 26, cols: ['214,160,70', '236,196,120'], burst: ['226,176,86', '255,226,160', '120,140,200'] }, hollow: { n: 20, cols: ['224,104,30', '236,160,50'], burst: ['240,130,40', '255,206,110', '190,130,230'] }, wish: { n: 18, cols: ['246,176,192', '255,214,224'], burst: ['226,96,124', '255,206,150', '255,200,214'] }, treat: { n: 18, cols: ['224,104,30', '196,72,20'], burst: ['240,120,30', '255,214,130', '255,240,214'] },
+    hour: { n: 34, cols: ['255,70,50', '200,20,30'], burst: ['255,60,60', '255,150,90', '236,220,204'] }, sunny: { n: 30, cols: ['255,200,70', '255,224,130'], burst: ['255,200,70', '255,236,170', '240,170,60'] },
     book: { n: 70, cols: ['200,225,215', '200,225,215'], burst: ['255,206,130', '246,224,180', '150,200,170'] }, garden: { n: 26, cols: ['255,214,130', '206,170,255'], burst: ['255,206,130', '206,150,255', '255,240,214'] },
     coast: { n: 20, cols: ['255,255,255', '255,240,200'], burst: ['255,220,150', '120,200,200', '255,255,255'] }, alpine: { n: 90, cols: ['255,255,255', '255,255,255'], burst: ['255,206,120', '255,255,255', '170,205,255'] },
     paper: { n: 0, cols: ['60,98,173', '60,98,173'], burst: ['60,98,173', '130,160,220', '240,190,110'] }, ink: { n: 0, cols: ['0,0,0', '0,0,0'], burst: ['0,0,0', '90,90,90', '160,160,160'] },
@@ -472,7 +473,7 @@ const Scene = (() => {
   }
   function drawAmbient(c, dt, t) {
     c.clearRect(0, 0, W, H);
-    const own = { noel: drawNoel, bubble: (a, b, d) => orbs(a, b, d, 13, 6), frost: drawFrost, ember: drawEmber, lagoon: drawLagoon, sakura: drawSakura, book: drawWorld, garden: drawWorld, coast: drawWorld, alpine: drawWorld, paper: drawWorld, ink: drawWorld, dear: drawWorld, cloud: drawWorld, academy: drawWorld, hollow: drawWorld, quest: drawWorld, treat: drawWorld, wish: drawWorld }[theme]; if (own) return own(c, dt, t);
+    const own = { noel: drawNoel, bubble: (a, b, d) => orbs(a, b, d, 13, 6), frost: drawFrost, ember: drawEmber, lagoon: drawLagoon, sakura: drawSakura, book: drawWorld, garden: drawWorld, coast: drawWorld, alpine: drawWorld, paper: drawWorld, ink: drawWorld, dear: drawWorld, cloud: drawWorld, academy: drawWorld, hollow: drawWorld, quest: drawWorld, treat: drawWorld, wish: drawWorld, hour: drawWorld, sunny: drawWorld }[theme]; if (own) return own(c, dt, t);
     for (const m of motes) {
       if (theme === 'rose') {
         m.y += dt * 22 * m.s; m.x += dt * Math.sin(t * .7 + m.p) * 18; if (m.y > H + 20) { m.y = -20; m.x = Math.random() * W; }
@@ -508,7 +509,7 @@ const Scene = (() => {
   let still = false;   // rests while something covers the whole page
   const rest = v => { still = v; start(); };
   function start() { const want = motion && !document.hidden && !still; if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } if (!want) running = false; }
-  const PAINT = { noel, bubble, sakura, lagoon, frost, ember, rose: garden, forest, cloud: world, academy: world, hollow: world, quest: world, treat: world, wish: world, book: world, garden: world, coast: world, alpine: world, paper: world, ink: world, dear: world };
+  const PAINT = { noel, bubble, sakura, lagoon, frost, ember, rose: garden, forest, cloud: world, academy: world, hollow: world, quest: world, treat: world, wish: world, hour: world, sunny: world, book: world, garden: world, coast: world, alpine: world, paper: world, ink: world, dear: world };
   // Depth: the picture leans a little toward the pointer.
   let px = 0, py = 0, sx = 0, sy = 0, lastTrail = [0, 0];
   function lean() { sx += (px - sx) * .06; sy += (py - sy) * .06; bg.style.transform = `scale(1.035) translate(${(-sx * 11).toFixed(2)}px,${(-sy * 7).toFixed(2)}px)`; amb.style.transform = `scale(1.035) translate(${(-sx * 22).toFixed(2)}px,${(-sy * 14).toFixed(2)}px)`; }

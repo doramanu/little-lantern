@@ -45,8 +45,17 @@ function seaScene() {
     s('g', { class: 'rays' }, [180, 420, 640, 900, 1130].map((x, i) => p(`M${x} -10h50L${x - 90} 424H${x - 210}Z`, 'ray2', { style: D(i * 1.7) }))), many(4, i => fish(150 + i * 34, .7 + r() * .5, i, ['f-ro', 'f-tr', 'f-wa', 'f-ro'][i])),
     many(26, i => s('circle', { cx: r() * 1374, cy: 434, r: 2 + r() * 6, class: 'rise2 bubb', style: D(i * 1.1) + `;--w:${(10 + r() * 9).toFixed(1)}s` }))));
 }
+// The painted Christmas village. Santa sways, the lights twinkle, the chimneys smoke and it snows.
+const NOEL = { w: 1344, h: 400 };
+function noelScene() {
+  const r = rnd(73), D = n => `--d:${(-n).toFixed(1)}s`, c = (x, y, q, cls, st) => s('circle', { cx: x, cy: y, r: q, class: cls, style: st }), many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), box = { viewBox: `0 0 ${NOEL.w} ${NOEL.h}`, preserveAspectRatio: 'xMaxYMax slice', 'aria-hidden': 'true' };
+  return h('div', { class: 'bscene seab noelb', 'aria-hidden': 'true' }, s('svg', { ...box, class: 'wpic' }, s('image', { href: 'art/noel.webp', width: NOEL.w, height: NOEL.h })), h('i', { class: 'seatone' }), s('svg', { ...box, class: 'wlive' }, softLight(400), warmGlow(),
+    breathing('art/noel.webp', NOEL.w, NOEL.h, 1200, 256, 150, 158, 'sn', 'csway'), [[792, 117, 54], [279, 308, 40], [412, 325, 34], [494, 322, 38], [592, 312, 46], [974, 308, 40], [1096, 320, 92]].map(([x, y, q], i) => c(x, y, q, 'wlamp', D(i * .9))),
+    s('path', { d: STAR4(792, 117, 34), class: 'tw2 csun', style: D(1) }), [[766, 178], [812, 206], [744, 214], [790, 238], [838, 262], [762, 286], [722, 322], [802, 330], [862, 326], [834, 298], [748, 252], [776, 342]].map(([x, y], i) => c(x, y, 3.2, 'tw2 cbulb l' + i % 3, D(i * .55))),
+    [[277, 250], [404, 262], [612, 238]].map(([x, y], j) => many(4, i => c(x, y, 6, 'wsmoke', D(i * 1.7 + j)))), s('g', {}, many(80, () => c(r() * NOEL.w, -8, 1.3 + r() * 2.6, 'wsnow', D(r() * 16) + `;--w:${(9 + r() * 9).toFixed(1)}s`)))));
+}
 function scenery() {
-  if (isWorld()) return pictureScene(); if (S.theme === 'lagoon') return seaScene();
+  if (isWorld()) return pictureScene(); if (S.theme === 'lagoon') return seaScene(); if (S.theme === 'noel') return noelScene();
   const mine = tasksOn(ui.day).filter(t => !t.cal), lift = mine.length ? Math.round(-mine.filter(t => t.done).length / mine.length * 120) : -50;
   const r = rnd(77), th = S.theme, cir = (x, y, q, c, o) => s('circle', { cx: x, cy: y, r: q, class: c, ...o }), p = (d, c, o) => s('path', { d, class: c, ...o }), g = (x, y, z, ...k) => s('g', { transform: `translate(${x} ${y}) scale(${z})` }, ...k), D = n => `--d:${(-n).toFixed(1)}s`;
   const drift = (n, cls, make) => Array.from({ length: n }, (_, i) => make(r() * 1200, r(), i)), stars = th !== 'lagoon' && s('g', { class: 'bstars' }, drift(46, '', (x, q, i) => i % 6 ? cir(x, q * 210, .9 + q * 1.3, 'tw2', { style: D(i * .7) }) : p(STAR4(x, q * 170 + 10, 6), 'tw2', { style: D(i * .7) })));
@@ -83,7 +92,7 @@ function ornament() {
 function banner(k, hello, facts, next) {
   const now = today(), hs = habitsOn(k), d = peek(k), max = innerWidth < 760 ? 6 : 14, show = hs.slice(0, max), n = show.length, on = hs.filter(x => d.habits[x.id]).length, X = i => (i + .5) / n * 100, sag = i => { const f = (i + .5) / n * 3; return Math.sin((f % 1) * Math.PI) * 22; };
   const line = 'M0 0' + [0, 1, 2].map(i => `Q${100 + i * 200} 56 ${200 + i * 200} 0`).join('');
-  const el = h('div', { class: 'bn' + (isView() ? ' vbn' : isWorld() ? ' wbn' : '') + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, !isView() && scenery(), n > 0 && isView() && viewHabits(show, k, d),
+  const el = h('div', { class: 'bn' + (isView() ? ' vbn' : isWorld() ? ' wbn' : '') + (hs.length && on === hs.length ? ' alllit' : ''), id: 'bn', style: `--t0:${(performance.now() / 1000).toFixed(2)}s` }, !isView() && scenery(), !isView() && todayCritters(), n > 0 && isView() && viewHabits(show, k, d),
     n > 0 && !isView() && !isWorld() && h('div', { class: 'orns' }, s('svg', { class: 'ostring', viewBox: '0 0 600 60', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('path', { d: line })),
       show.map((x, i) => h('button', { type: 'button', class: 'orn' + (d.habits[x.id] ? ' on' : ''), id: 'or-' + x.id, style: `left:${X(i)}%;top:${sag(i).toFixed(0)}px;--c:${TINTS[i % 6]};--d:${-i * .7}s`, 'aria-pressed': String(!!d.habits[x.id]), 'aria-label': x.name, onclick: e => toggleHabit(x, k, e) }, ornament(), h('span', { class: 'tip' }, x.name)))),
     h('div', { class: 'bntext' }, h('h1', {}, k === now ? hello : fmt(k, { weekday: 'long' })),

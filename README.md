@@ -1,6 +1,6 @@
 # Little Lantern
 
-A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, question books, travel plans, bingo, a watchlist, and a studio for languages, dance and guided routines. Sixteen themes, from a Mermaid Lagoon and a snowy Alpine Cabin to plain Paper & Ink.
+Dear 2027: a magical digital journal, diary and planner. Write your days, seal letters to your future self, fill memory jars, and track habits and goals. There is a journal page for every day, plus question books, travel plans, bingo, a watchlist, and a studio for languages, dance and guided routines. Eighteen moving themes, from a gothic Hollow Hour and a sunny bunny nook to a painted Christmas village and plain Paper & Ink.
 
 ## Use it
 
@@ -10,7 +10,7 @@ Or choose Code, then Download ZIP, unpack it and open `index.html`. Entries made
 
 ## Make it yours
 
-- **Themes:** each one has its own accent colours, evening look, companion and Focus page. The palette button on Today changes the colours. Settings can give every month its own theme, and any theme can go in any month.
+- **Themes:** each one has its own accent colours, evening look, companion, Focus page and moving creatures, such as bats, butterflies, owls or a sleigh. Movement can be switched off in Settings. The palette button on Today changes the colours. Settings can give every month its own theme, and any theme can go in any month.
 - **Write a wish:** in the Wishlight theme, a wish folds into an origami star and waits in its own jar.
 - **Studio:** the pencil on a section changes its name and contents. "Add a section" makes a new one.
 - **Quotes:** a new one greets you each time the planner opens. The pencil beside it adds your own.

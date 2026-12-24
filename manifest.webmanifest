@@ -1,7 +1,7 @@
 {
   "name": "Little Lantern",
   "short_name": "Little Lantern",
-  "description": "A magical planner for your days, habits and goals.",
+  "description": "Dear 2027: a magical digital journal, diary and planner. Free, private and works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

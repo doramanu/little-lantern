@@ -62,8 +62,8 @@ const hours = n => { const m = Math.round(n * 60); return m && m < 60 ? `${m} mi
 /* ---------- saved data ---------- */
 const KEY = 'moonlit-planner-v1';
 const AREAS = ['Health', 'Mind', 'Love', 'Family', 'Friends', 'Work', 'Money', 'Growth'];
-const THEMES = { paper: 'Paper & Ink', alpine: 'Alpine Cabin', dear: 'Dear February', sakura: 'Sakura Lanterns', cloud: 'April Cloudlands', quest: 'Lantern Quest', garden: 'Moon Garden', coast: 'Coastal Morning', wish: 'Wishlight', lagoon: 'Mermaid Lagoon', academy: 'Lantern Academy', hollow: 'Pumpkinlight Hollow', treat: 'Trick-or-Treat Lane', book: 'Rainy Bookshop', noel: 'Enchanted Christmas', ink: 'Ink Café' };
-const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#16185e', book: '#0c261f', garden: '#150f28', coast: '#d3eae9', alpine: '#040b26', paper: '#faf3e6', ink: '#ffffff', dear: '#800820', cloud: '#cfe4fb', academy: '#0f1830', hollow: '#2b1742', quest: '#060a09', treat: '#15110e', wish: '#fbdce3' };
+const THEMES = { paper: 'Paper & Ink', alpine: 'Alpine Cabin', dear: 'Dear February', sakura: 'Sakura Lanterns', cloud: 'April Cloudlands', quest: 'Lantern Quest', garden: 'Moon Garden', coast: 'Coastal Morning', sunny: 'Sunbeam Nook', wish: 'Wishlight', lagoon: 'Mermaid Lagoon', academy: 'Lantern Academy', hollow: 'Pumpkinlight Hollow', treat: 'Trick-or-Treat Lane', hour: 'The Hollow Hour', book: 'Rainy Bookshop', noel: 'Enchanted Christmas', ink: 'Ink Café' };
+const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#16185e', book: '#0c261f', garden: '#150f28', coast: '#d3eae9', alpine: '#040b26', paper: '#faf3e6', ink: '#ffffff', dear: '#800820', cloud: '#cfe4fb', academy: '#0f1830', hollow: '#2b1742', quest: '#060a09', treat: '#15110e', wish: '#fbdce3', hour: '#080506', sunny: '#fdeec4' };
 const MOODS = ['Heavy', 'Low', 'Steady', 'Bright', 'Radiant'];
 
 function normalise(o) {
