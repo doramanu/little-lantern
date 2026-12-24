@@ -12,7 +12,8 @@
 - **Letters and jars:** letters that stay sealed until a day you choose, origami star notes, and jars for good memories.
 - **Planner:** tasks, a week and month view, habits, goals, a focus timer and special days.
 - **Care:** sleep, water, movement, skincare and cycle.
-- **Just for you:** question books, bingo, a vision board, a watchlist, books, trips, shopping lists, and a studio for the skills you are learning.
+- **Just for you:** question books, bingo, a big vision board, a watchlist, books, trips, shopping lists, and a studio for the skills you are learning.
+- **Themes:** 18 to choose from, each with its own movement, which you can switch off.
 
 ## A look around
 
@@ -37,18 +38,20 @@
 
 ![Ink Café, Sunbeam Nook, Coastal Morning and Wishlight on a phone](docs/phones.webp)
 
-## Use it
+## Start
 
-Open the [website](https://doramanu.github.io/little-lantern/) in Edge or Chrome. It starts empty and is ready to write in. You can install it as an app: **Get the app** in the phone menu, or under Backup and privacy in Settings, shows how. After the first visit it also opens without internet.
+1. Open the [website](https://doramanu.github.io/little-lantern/) in Edge or Chrome.
+2. Pick a theme and begin writing.
+3. To install it as an app, choose **Settings**, **Backup and privacy**, **Get the app**.
 
-Prefer your own copy? Choose **Code**, then **Download ZIP**, unpack it and open `index.html`.
+It also opens without internet after the first visit. For your own copy, choose **Code**, **Download ZIP**, unpack it and open `index.html`.
 
-## Make it yours
+## Privacy and backups
 
-Change the theme, its colours and its companion, or give every month its own theme. **Edit page** puts away the boxes you don't need. Most sections can be renamed or added to, and Settings can switch all movement off.
+Everything you write is saved in your own browser, and the makers of Little Lantern cannot see it. These are all in **Settings**, **Backup and privacy**:
 
-## Your entries stay with you
+- **Google Drive sync:** keeps your planner in your own Google Drive and opens it on your other devices. Off until you switch it on.
+- **Backups:** saves a file every day, week or month. Without sync, clearing the browser's data erases your entries, so keep one.
+- **Lock my backups:** protects your backups and your Google Drive copy with a password.
 
-What you write is saved only in your own browser and is not uploaded anywhere. Two extras, book covers and Spotify, look things up online, and both stay off until you switch them on.
-
-Clearing the browser's data erases your entries, so keep the backups the planner makes for you, every day, week or month. **Lock my backups** in Settings scrambles them with a password, so nobody else can read the file. To move to another device, save a backup and open it there.
+Read the [privacy page](https://doramanu.github.io/little-lantern/privacy.html) for the details.
