@@ -93,11 +93,11 @@ function visionDialog(v, isNew) {
     h('div', { class: 'row end' }, !isNew && S.vision[0] !== v && h('button', { type: 'button', class: 'quiet', onclick: () => { close(); commit(() => { S.vision = [v, ...S.vision.filter(x => x.id !== v.id)]; }); } }, 'Move to front'), !isNew && h('button', { type: 'button', class: 'quiet', onclick: () => { close(); undoable('Dream removed.', () => S.vision = S.vision.filter(x => x.id !== v.id)); } }, 'Remove'), h('button', { class: 'main' }, isNew ? 'Pin it' : 'Save dream'))));
   $('#v-title').focus();
 }
-function visionBoard() {
+function dreamCards() {
   const add1 = () => { if (S.vision.length >= 24) return toast('The board holds 24 dreams. Remove one to make room.'); visionDialog({ id: uid(), title: '', art: 'home', img: null }, true); };
-  return card('Vision board', { class: 'vision', side: h('button', { type: 'button', class: 'mini', id: 'v-add', onclick: add1 }, 'Add a dream') },
+  return [h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'v-add', onclick: add1 }, 'Add a dream')),
     S.vision.length ? h('div', { class: 'pins' }, S.vision.map((v, i) => h('button', { type: 'button', id: 'v-' + v.id, class: 'pin', style: `--r:${[-2.4, 1.6, -1, 2.6, -1.8, .9][i % 6]}deg;--d:${(i % 5) * -.9}s`, onclick: () => visionDialog(v) }, h('span', { class: 'pic' }, v.img ? h('img', { src: v.img, alt: '' }) : art(v.art)), h('span', { class: 'cap' }, v.title))))
-      : h('div', { class: 'pins ghosts' }, ['home', 'travel', 'glow', 'money'].map((k, i) => h('button', { type: 'button', class: 'pin', style: `--r:${[-2.4, 1.6, -1, 2.6][i]}deg;--d:${i * -.9}s`, onclick: () => { visionDialog({ id: uid(), title: '', art: k, img: null }, true); } }, h('span', { class: 'pic' }, art(k)), h('span', { class: 'cap' }, ARTS[k][0] + '?')))));
+      : h('div', { class: 'pins ghosts' }, ['home', 'travel', 'glow', 'money'].map((k, i) => h('button', { type: 'button', class: 'pin', style: `--r:${[-2.4, 1.6, -1, 2.6][i]}deg;--d:${i * -.9}s`, onclick: () => { visionDialog({ id: uid(), title: '', art: k, img: null }, true); } }, h('span', { class: 'pic' }, art(k)), h('span', { class: 'cap' }, ARTS[k][0] + '?'))))];
 }
 
 const between = (a, b) => Math.round((date(b) - date(a)) / 864e5);

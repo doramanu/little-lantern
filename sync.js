@@ -2,10 +2,10 @@
 /* Google Drive sync. Each person's planner goes to a hidden folder in their own Google Drive, and nowhere else.
    Nothing here contacts Google until someone switches it on. Loaded before app.js; it only defines things. */
 
-let DRIVE_ID = '';                                  // the site's Google client ID. It is public by design. While empty, sync is not offered.
+let DRIVE_ID = '';   // the site's Google client ID. It is public by design. While empty, sync is not offered.
 let DRIVE_API = 'https://www.googleapis.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // only this app's own hidden folder, never the person's files
-const SYNCV = 1;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
+const SYNCV = 2;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
 const HERE = ['lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'motion'];   // stays on each device
 const canDrive = () => !!DRIVE_ID && /^https?:$/.test(location.protocol) && !!globalThis.crypto?.subtle;
 const oops = (kind, more) => Object.assign(new Error(kind), { kind }, more);
@@ -98,7 +98,7 @@ async function syncDoc(name, D, cx) {
   throw oops('busy');
 }
 const without = o => { const c = JSON.parse(JSON.stringify(o)); HERE.forEach(k => delete c[k]); delete c.w9; return c; };
-const emptyHere = () => !S.started || !(Object.keys(S.days).length || S.tasks.length || S.goals.length || S.habits.length || S.letters.length);
+const emptyHere = () => !S.started || !(Object.keys(S.days).length || S.tasks.length || S.goals.length || S.habits.length || S.letters.length || S.vision.length || visAny());
 // Words written on the same day on two devices are both kept.
 function bothWords(b, m, t, r) {
   for (const [k, d] of Object.entries(r.days || {})) for (const f of ['entry', 'line']) { const x = m.days?.[k]?.[f], y = t.days?.[k]?.[f], p = b?.days?.[k]?.[f] || ''; if (!x || !y || x === y || x === p || y === p) continue; d[f] = x.includes(y) ? x : y.includes(x) ? y : y + (f === 'line' ? ' / ' : '\n\n') + x; }

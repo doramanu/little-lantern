@@ -22,7 +22,7 @@ const netCard = () => card('Online extras', {}, h('p', { class: 'hint' }, S.driv
 
 /* ---------- pictures for books and shows ---------- */
 const shelfPics = () => [...S.books, ...S.watch].map(x => x.pic).filter(Boolean);
-async function keepPic(blob) { const v = await shrinkPic(blob, 520), id = uid(); await Vault.run('readwrite', o => o.put(v, picKey(id))); PICS.set(id, v); return id; }
+async function keepPic(blob, max = 520) { const v = await shrinkPic(blob, max), id = uid(); await Vault.run('readwrite', o => o.put(v, picKey(id))); PICS.set(id, v); return id; }
 // The picture buttons shared by both pop-ups. set(id, found) stores the choice.
 function picChoice(x, id, set, isBook) {
   const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Choose a picture', onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { set(await keepPic(f)); } catch (_) { toast('That picture could not be used. Try a JPG or PNG.'); } } });
