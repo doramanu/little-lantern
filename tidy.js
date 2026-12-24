@@ -16,26 +16,27 @@ const setBox = (k, on) => { const c = cornerOf(k); if (c) { if (on) delete c.off
 // Every box on a page goes through here, so it knows its name and can be put away.
 function bx(k, make) { if (!boxShown(k)) { (ui.gone ||= []).push(k); return null; } const e = make(); if (e) e.dataset.box = k; return e; }
 const nothingCard = () => card('Nothing here', {}, h('p', { class: 'hint' }, 'You put every box on this page away. They are all still there.'), !ui.tidy && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => tidyMode(true) }, 'Bring some back')));
-const canTidy = v => v !== 'settings' && v !== 'reset';
+const canTidy = v => v !== 'settings' && v !== 'reset' && !/^[pc]-/.test(v);
 function tidyMode(on) { ui.tidy = on; if (on) { ui.deco = ui.bedit = false; } render(); $(on ? '#tidy-done' : '#tidy-go')?.focus({ preventScroll: true, focusVisible: false }); }
 
 // After a page is drawn: close the holes, add the button, and in edit mode make the boxes wobble.
 function tidyPage(main) {
   main.querySelectorAll('.col').forEach(c => { if (!c.children.length) c.remove(); });
   main.querySelectorAll('.cols:not(.care),.three3,.goalcols,.jcols,.yearcols,.monthtop').forEach(c => { if (c.children.length) c.dataset.n = c.children.length; else c.remove(); });
-  Flow.lay(main, ui.enter);
-  if (!canTidy(ui.view)) { ui.tidy = false; return; }
+  applyLay(main); Flow.lay(main, ui.enter);
+  if (!canTidy(ui.view)) { ui.tidy = false; Grid9.all(); return; }
   if (!ui.tidy) {
     const at = main.querySelector('.head') || main.querySelector('.striprow') || main.querySelector('.focus') || main;
-    at.append(h('button', { type: 'button', class: 'mini tidygo', id: 'tidy-go', title: 'Remove or bring back boxes', onclick: () => tidyMode(true) }, icon('edit'), h('span', {}, 'Edit page'))); return;
+    at.append(h('button', { type: 'button', class: 'mini tidygo', id: 'tidy-go', title: 'Move, resize or put away boxes', onclick: () => tidyMode(true) }, icon('edit'), h('span', {}, 'Edit page'))); Grid9.all(); return;
   }
   const gone = [...new Set(ui.gone || [])];
-  main.prepend(h('div', { class: 'tidybar', role: 'region', 'aria-label': 'Edit this page' }, h('div', { class: 'row between' }, h('p', {}, h('b', {}, 'Edit this page'), h('span', {}, 'Tap the minus to put a box away. Everything you saved in it is kept.')), h('button', { type: 'button', class: 'main', id: 'tidy-done', onclick: () => tidyMode(false) }, 'Done')),
+  main.prepend(h('div', { class: 'tidybar', role: 'region', 'aria-label': 'Edit this page' }, h('div', { class: 'row between' }, h('p', {}, h('b', {}, 'Edit this page'), h('span', {}, canLay(ui.view) ? 'Drag a box to move it, or press its size to change it. The minus puts it away and keeps everything in it.' : 'Tap the minus to put a box away. Everything you saved in it is kept.')), S.lay[layKey()] && h('button', { type: 'button', class: 'quiet', id: 'tidy-usual', onclick: () => slide(() => undoable('The boxes are back in their usual places.', () => delete S.lay[layKey()])) }, 'Usual places'), h('button', { type: 'button', class: 'main', id: 'tidy-done', onclick: () => tidyMode(false) }, 'Done')),
     gone.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Bring a box back' }, gone.map(k => h('button', { type: 'button', id: 'back-' + k, onclick: () => unstow(k) }, icon('plus'), boxName(k))))));
   main.querySelectorAll('[data-box]').forEach((e, i) => {
     const k = e.dataset.box; for (const c of e.children) c.inert = true; e.classList.add('wig'); e.style.setProperty('--wa', Math.min(1.1, Math.max(.22, 170 / (e.offsetWidth || 400))).toFixed(2) + 'deg'); e.style.setProperty('--wd', `-${(i * 137 % 300)}ms`);
     e.append(h('button', { type: 'button', class: 'offb', id: 'off-' + k, 'aria-label': `Put away ${boxName(k)}`, title: `Put away ${boxName(k)}`, onclick: () => stow(k) }, icon('minus')));
   });
+  layTools(main); Grid9.all();
 }
 const boxAt = k => $('#main').querySelector(`[data-box="${CSS.escape(k)}"]`);
 // The other boxes slide to their new places instead of jumping.
