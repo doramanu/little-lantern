@@ -56,7 +56,7 @@ function sortFly(items, done) {
 }
 let paintedThumbs = {};
 function paintThumbs() {
-  const todo = [...document.querySelectorAll('canvas[data-world]:not([data-done])')]; if (!todo.length) return; const el = todo[0], k = el.dataset.world; el.dataset.done = 1; if (k in WORLDS) { worldThumb(k, el, () => el.classList.add('ready')); return setTimeout(paintThumbs, 10); }
+  const todo = [...document.querySelectorAll('canvas[data-world]:not([data-done])')]; if (!todo.length) return; const el = todo[0], k = el.dataset.world; el.dataset.done = 1; if (k in WORLDS || k === 'lagoon') { worldThumb(k, el, () => el.classList.add('ready')); return setTimeout(paintThumbs, 10); }
   if (!paintedThumbs[k]) { const c = document.createElement('canvas'); c.width = 288; c.height = 180; try { Scene.thumb(k, c); } catch (_) { } paintedThumbs[k] = c; }
   el.getContext('2d').drawImage(paintedThumbs[k], 0, 0); el.classList.add('ready'); setTimeout(paintThumbs, 10);
 }

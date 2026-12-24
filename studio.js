@@ -246,25 +246,6 @@ async function sweepPics() { if (loadWarning || !Object.keys(S.days).length) ret
 async function picsOut() { const o = {}; for (const id of allPics()) { try { const v = await getPic(id); if (v) o[id] = v; } catch (_) { } } return o; }
 async function picsIn(o) { const l = Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)); if (l.length) { await Vault.run('readwrite', q => { l.forEach(([k, v]) => q.put(v, picKey(k))); return q.count(); }); l.forEach(([k]) => PICS.delete(k)); } return l.length; }
 
-/* ---------- Midnight Cafe: one colour family for everything ---------- */
-const DYES = [[TINTS, TINTS.slice(), ['#e8dcc6', '#c4b7a1', '#a69a87', '#d6c9b2', '#b5a994', '#958a79']], [SPINES, SPINES.slice(), ['#4a443d', '#6b6257', '#35312c', '#7b7163', '#574f46', '#2b2824', '#655c51', '#413b35']], [FTINT, FTINT.slice(), ['#8d8373', '#a69a87', '#c4b7a1', '#ddd0b9', '#f3e8d2']]];
-function dyes(theme) { DYES.forEach(([l, a, b]) => { const f = theme === 'cafe' || theme === 'ink' ? b : a; l.forEach((_, i) => l[i] = f[i]); }); }
-// A small street of shopfronts with the cafe in the middle.
-function lane(s, p, g, cir, D, r) {
-  const shop = (x, w, hh, i) => g(x, 316, 1, p(`M0 0V${-hh}H${w}V0Z`, i % 2 ? 'f-wa' : 'f-f2'), p(`M-4 ${-hh}H${w + 4}V${-hh - 9}H-4Z`, 'f-ro'), i % 3 ? p(`M${w * .68} ${-hh - 9}v-22h16v22z`, 'f-ro') : null, cir(w * .68 + 8, -hh - 38, 4, 'smoke', { style: D(i * 1.4) }),
-    Array.from({ length: Math.floor((hh - 84) / 42) }, (_, a) => Array.from({ length: Math.floor(w / 36) }, (_, b) => p(`M${(w - Math.floor(w / 36) * 36) / 2 + b * 36 + 9} ${-hh + 20 + a * 42}h18v25h-18z`, r() > .5 ? 'f-li win' : 'f-ro', { opacity: r() > .5 ? .9 : .6 }))),
-    p(`M8 -8V-54H${w - 34}V-8Z`, 'f-li win', { opacity: .75 }), p(`M${w - 27} 0V-52H${w - 9}V0Z`, 'f-ro'), p(`M2 -72H${w - 2}V-59H2Z`, 'f-tr'));
-  const post = (x, y, z, i) => g(x, y, z, cir(0, -128, 70, 'lamp big', { style: D(i) }), p('M-2.500 0V-112H2.500V0ZM-8 0V-6H8V0ZM-10-112H10L7-116H-7Z', 'f-tr'), p('M-9-116L-12-138H12L9-116Z', 'f-li win'), p('M-14-138L0-150L14-138Z', 'f-tr'));
-  const table = (x, y) => g(x, y, 1, p('M-30-40H30V-35H-30ZM-2.500-35H2.500V-3H14V0H-14V-3H-2.500Z', 'f-tr'), p('M-11-52H6Q6-41-3-41Q-11-41-11-52ZM6-50Q13-50 11-46Q9-43 5-44L6-46Q9-46 9-48H6Z', 'f-li'), cir(-3, -58, 3, 'smoke', { style: D(x * .01) }), cir(-3, -58, 4, 'smoke', { style: D(x * .01 + 2.4) }));
-  const awn = Array.from({ length: 14 }, (_, i) => p(`M${468 + i * 19} 224H${487 + i * 19}L${489.500 + i * 20 - 6.500} 252a10 8 0 0 1-20 0Z`, i % 2 ? 'f-li' : 'f-tr', { opacity: i % 2 ? .85 : 1 }));
-  return [
-    [p('M0 236V150H60V120H130V170H210V138H300V176H380V128H440V160H560V112H640V150H760V126H850V168H930V140H1010V116H1080V160H1200V380H0Z', 'f-f1')],
-    [shop(-14, 128, 176, 0), shop(118, 146, 214, 1), shop(268, 178, 168, 2), shop(752, 150, 200, 4), shop(906, 134, 160, 5), shop(1044, 170, 220, 7),
-      g(0, 0, 1, p('M450 316V118H748V316Z', 'f-wa'), p('M442 118H756V106H442Z', 'f-ro'), [474, 534, 594, 654, 702].map((x, i) => p(`M${x} 134h26v40h-26z`, i % 2 ? 'f-ro' : 'f-li win', { opacity: .85 })), p('M464 186H734V220H464Z', 'f-tr'), s('text', { x: 599, y: 212, class: 'cafesign' }, 'CAFÉ'), p('M472 308V250H642V308Z', 'f-li win'), p('M662 316V250H722V316Z', 'f-ro'), p('M669 300V258H715V300Z', 'f-li win'), [505, 556, 608].map((x, i) => [p(`M${x} 250v14`, 'cwire'), cir(x, 268, 4.500, 'f-wa')]), p('M472 296H642V308H472Z', 'f-ro'), p('M490 296q4-20 14-20t14 20zM560 296q3-17 12-17t12 17zM604 296q4-22 14-22t14 22z', 'f-tr'), cir(557, 280, 130, 'lamp big', { style: D(1) }), awn)],
-    [p('M0 314H1200V380H0Z', 'f-f3'), p('M0 314H1200V319H0Z', 'f-f1'), p('M60 344h120M260 356h150M470 340h110M700 358h140M900 342h130M1080 356h100', 'ripple'), table(418, 346), table(788, 348), post(236, 352, 1.15, 2), post(968, 352, 1.15, 5), g(1070, 350, .9, s('g', { class: 'bike' }, cir(-28, -18, 18, ''), cir(30, -18, 18, ''), p('M-28-18L-12-42H18L30-18M-12-42L2-18H-28M2-18L18-42M18-42L15-52H24M-12-42L-15-49M-22-49H-8')))],
-    s('g', { class: 'snow' }, Array.from({ length: 26 }, (_, i) => p(`M${(r() * 1220).toFixed(0)} -14l-3 12`, 'fall drizzle', { style: D(i * .37) + `;--w:${(3 + r() * 2.500).toFixed(1)}s` })))
-  ];
-}
 
 /* ---------- memory jars: one note a day ---------- */
 const JARS = [['Gratitude', 'What are you thankful for today?'], ['Compliments', 'Something kind someone said to you, or that you say to yourself'], ['Achievements', 'What did you manage today, big or tiny?'], ['Good things', 'What good thing happened today?']];

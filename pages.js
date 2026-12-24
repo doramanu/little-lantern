@@ -5,7 +5,8 @@ Object.assign(EXTRAS, { steps: 'Weekly goal steps', gallery: 'Photos and notes o
 function pagesSaved(o, { str, arr, id }) {
   const m = {}; for (const [k, v] of Object.entries(o.months || {})) if (/^\d{4}-(0[1-9]|1[0-2])$/.test(k) && v && typeof v === 'object') m[k] = { word: str(v.word, 120), aims: arr(v.aims).slice(0, 12).map(x => ({ id: id(x.id), text: str(x.text, 200) || 'Aim', done: !!x.done })), good: str(v.good, 2000), learn: str(v.learn, 2000), next: str(v.next, 2000) };
   const q = o.mt || {};
-  return { months: m, mt: { on: q.on !== false, map: MONTHWORLDS.map((d, i) => Object.hasOwn(THEMES, q.map?.[i]) ? q.map[i] : d), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
+  const was = (d, i) => q.v !== 3 && !(q.v === 2 && i === 7) && WASMONTHS[i]?.includes(q.map?.[i]) ? d : null;
+  return { months: m, mt: { v: 3, on: o.mt ? q.on !== false : !!o.days, map: MONTHWORLDS.map((d, i) => was(d, i) || (String(q.map) !== OLDMONTHS && Object.hasOwn(THEMES, q.map?.[i]) ? q.map[i] : d)), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
 }
 // Fields added to every goal: the seasons it grows in (1 to 4) and its picture from the vision board.
 const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.filter(n => [1, 2, 3, 4].includes(n)))].sort() : [], pic: x.pic ? str(x.pic, 40) : null, ...(x.rest === true ? { rest: true } : {}) });
@@ -115,7 +116,11 @@ function yearGallery(y) {
 }
 
 /* ---------- a theme for every month ---------- */
-const MONTHWORLDS = ['alpine', 'dear', 'ink', 'sakura', 'garden', 'coast', 'lagoon', 'celestial', 'paper', 'book', 'cafe', 'noel'];
+const MONTHWORLDS = ['ink', 'dear', 'sakura', 'cloud', 'quest', 'garden', 'lagoon', 'wish', 'academy', 'treat', 'book', 'noel'];
+// The suggestions before these. A month still on its old suggestion moves to the new one, once.
+const WASMONTHS = { 0: ['alpine'], 6: ['coast'], 7: ['lagoon'], 9: ['hollow'] };
+// The months as they were before new themes came. An untouched list moves to the new one.
+const OLDMONTHS = 'alpine,dear,ink,sakura,garden,coast,lagoon,celestial,paper,book,cafe,noel';
 const monthWorld = () => S.mt.map[+today().slice(5, 7) - 1];
 // A theme you choose yourself stays until the month ends.
 function keepWorld(k) { S.theme = k; S.mt.hold = S.mt.on && k !== monthWorld() ? today().slice(0, 7) : ''; }
@@ -124,9 +129,14 @@ function sayMonth(old) {
   if ($('dialog')) return setTimeout(() => sayMonth(old), 1000);
   toast(`${fmt(today(), { month: 'long' })} brings ${THEMES[S.theme]}.`, [`Keep ${THEMES[old]}`, () => { keepWorld(old); save(); applyTheme(); render(); }], 15000);
 }
+function monthOptions(i, cur) {
+  const opt = v => h('option', { value: v, selected: v === cur }, THEMES[v]), first = MONTHWORLDS[i];
+  return [h('optgroup', { label: 'Suggested' }, opt(first)), h('optgroup', { label: 'Or choose another' }, Object.keys(THEMES).filter(k => k !== first).map(opt))];
+}
 function monthThemes() {
   const now = +today().slice(5, 7) - 1, redo = f => { f(); followMonth(); save(); applyTheme(); render(); };
   return card('A theme for every month', { class: 'span' }, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'mt-on', checked: S.mt.on, onchange: e => redo(() => { S.mt.on = e.target.checked; S.mt.hold = ''; }) }), h('span', {}, 'Change the theme with the months')),
-    h('p', { class: 'hint' }, S.mt.on ? 'If you choose a theme yourself, it stays until the month ends.' : 'Your theme stays the same all year.'),
-    S.mt.on && h('div', { class: 'mths' }, S.mt.map.map((k, i) => { const n = fmt(`2027-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }); return h('div', { class: 'mth' + (i === now ? ' now' : '') }, h('canvas', { width: 288, height: 180, 'data-world': k, 'aria-hidden': 'true' }), h('label', { for: 'mt-' + i }, n), h('select', { id: 'mt-' + i, onchange: e => redo(() => { S.mt.map[i] = e.target.value; if (i === now) S.mt.hold = ''; }) }, Object.entries(THEMES).map(([v, t]) => h('option', { value: v, selected: v === k }, t)))); })));
+    h('p', { class: 'hint' }, S.mt.on ? 'If you choose a theme yourself, it stays until the month ends. Any theme can go in any month.' : 'Your theme stays the same all year. Switch this on to give each month its own.'),
+    S.mt.on && h('div', { class: 'mths' }, S.mt.map.map((k, i) => { const n = fmt(`2027-${String(i + 1).padStart(2, '0')}-01`, { month: 'long' }); return h('div', { class: 'mth' + (i === now ? ' now' : '') }, h('canvas', { width: 288, height: 180, 'data-world': k, 'aria-hidden': 'true' }), h('label', { for: 'mt-' + i }, n), h('select', { id: 'mt-' + i, onchange: e => redo(() => { S.mt.map[i] = e.target.value; if (i === now) S.mt.hold = ''; }) }, monthOptions(i, k))); })),
+    S.mt.on && String(S.mt.map) !== String(MONTHWORLDS) && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'mt-reset', onclick: () => { const was = [...S.mt.map]; redo(() => S.mt.map = [...MONTHWORLDS]); toast('The suggested months are back.', ['Undo', () => redo(() => S.mt.map = was)]); } }, 'Use the suggested months')));
 }

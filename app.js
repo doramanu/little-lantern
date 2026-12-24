@@ -37,7 +37,7 @@ const PATHS = {
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.500l4.500 4.500L19 7.500', x: 'M6 6l12 12M18 6L6 18',
   left: 'M14.500 5l-7 7 7 7', right: 'M9.500 5l7 7-7 7', edit: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3', play: 'M8 5l11 7-11 7z', pause: 'M8 5v14M16 5v14',
-  down: 'M6 9l6 6 6-6', up: 'M12 19V5M6 11l6-6 6 6', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'
+  dye: 'M12 3a9 9 0 1 0 0 18c1.700 0 2-1.200 1.400-2.300-.7-1.300 0-2.700 1.600-2.700H17a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.500 12.500v.01M9 8.500v.01M13 7v.01M16.500 9.500v.01', down: 'M6 9l6 6 6-6', up: 'M12 19V5M6 11l6-6 6 6', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'
 };
 const icon = n => s('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: PATHS[n] }));
 const iconBtn = (n, label, onclick, extra) => h('button', { type: 'button', class: 'ib', 'aria-label': label, title: label, onclick, ...extra }, icon(n));
@@ -62,8 +62,8 @@ const hours = n => { const m = Math.round(n * 60); return m && m < 60 ? `${m} mi
 /* ---------- saved data ---------- */
 const KEY = 'moonlit-planner-v1';
 const AREAS = ['Health', 'Mind', 'Love', 'Family', 'Friends', 'Work', 'Money', 'Growth'];
-const THEMES = { noel: 'Enchanted Christmas', sakura: 'Sakura Lanterns', lagoon: 'Mermaid Lagoon', celestial: 'Celestial Palace', cafe: 'Midnight Café', book: 'Rainy Bookshop', garden: 'Moon Garden', coast: 'Coastal Morning', alpine: 'Alpine Cabin', paper: 'Paper & Ink', ink: 'Ink Café', dear: 'Dear February' };
-const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#8fb4f7', celestial: '#110a33', cafe: '#0f0e0d', book: '#0c261f', garden: '#150f28', coast: '#d3eae9', alpine: '#05201a', paper: '#faf3e6', ink: '#ffffff', dear: '#800820' };
+const THEMES = { paper: 'Paper & Ink', alpine: 'Alpine Cabin', dear: 'Dear February', sakura: 'Sakura Lanterns', cloud: 'April Cloudlands', quest: 'Lantern Quest', garden: 'Moon Garden', coast: 'Coastal Morning', wish: 'Wishlight', lagoon: 'Mermaid Lagoon', academy: 'Lantern Academy', hollow: 'Pumpkinlight Hollow', treat: 'Trick-or-Treat Lane', book: 'Rainy Bookshop', noel: 'Enchanted Christmas', ink: 'Ink Café' };
+const BARS = { noel: '#dc9c93', sakura: '#28184f', lagoon: '#16185e', book: '#0c261f', garden: '#150f28', coast: '#d3eae9', alpine: '#040b26', paper: '#faf3e6', ink: '#ffffff', dear: '#800820', cloud: '#cfe4fb', academy: '#0f1830', hollow: '#2b1742', quest: '#060a09', treat: '#15110e', wish: '#fbdce3' };
 const MOODS = ['Heavy', 'Low', 'Steady', 'Bright', 'Radiant'];
 
 function normalise(o) {
@@ -85,7 +85,7 @@ function normalise(o) {
   }
   const t = o.timer || {};
   return {
-    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), ...lettersSaved(o, { str, isDay, arr, id }), ...looksSaved(o, { str, arr, id }), ...wishesSaved(o, { str, num, isDay, arr, id }), ...specialSaved(o, { str, isDay, arr, id }), ...bookSaved(o, { str }), ...pagesSaved9(o, { str }), ...vistaSaved(o), ...growSaved(o, { isDay }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
+    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...themesSaved(o), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), ...lettersSaved(o, { str, isDay, arr, id }), ...looksSaved(o, { str, arr, id }), ...wishesSaved(o, { str, num, isDay, arr, id }), ...specialSaved(o, { str, isDay, arr, id }), ...bookSaved(o, { str }), ...pagesSaved9(o, { str }), ...vistaSaved(o), ...growSaved(o, { isDay }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'paper', motion: o.motion !== false,
     ...cupsSaved(o, num), targets: { water: Number.isFinite(T.water) ? clamp(toMl(Math.max(0, T.water)), 0, 20000) : 2000, sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null, ...habitSaved(x, { str }) })),
@@ -102,17 +102,51 @@ function goalYear() { const k = today(); return +k.slice(0, 4) + (k.slice(5, 7) 
 let S, saveFailed = false, loadWarning = '', locked = false, wasEmpty = false;
 function load() {
   let raw = null;
-  try { raw = localStorage.getItem(KEY); wasEmpty = !raw; return normalise(raw ? JSON.parse(raw) : {}); }
+  try { raw = localStorage.getItem(KEY); read9 = raw; wasEmpty = !raw; return normalise(raw ? JSON.parse(raw) : {}); }
   catch (e) { try { if (raw) localStorage.setItem(KEY + '-damaged', raw); } catch (_) { } wasEmpty = true; loadWarning = 'Your saved planner could not be read, so this is a fresh one. If you have a backup, restore it in Settings.'; return normalise({}); }
 }
 const isBig = () => { try { return !!localStorage.getItem(BIG); } catch (_) { return false; } };
 // Reads the small store first. The large one takes over once years of entries no longer fit in it.
 async function loadAll() {
-  const big = isBig(), was = edits; let late = false; loadWarning = ''; let n = load(), got = !wasEmpty && !big;
-  if (!got) try { const j = await Vault.get(); if (j) { const o = JSON.parse(j); late = big && addTail(o); n = normalise(o); loadWarning = ''; got = true; } else if (!big) got = !loadWarning; }
+  const big = isBig(), was = edits; let late = false; loadWarning = ''; let n = load(), got = !wasEmpty && !big, text = read9;
+  if (!got) try { const j = await Vault.get(); if (j) { const o = JSON.parse(j); late = big && addTail(o); text = late ? JSON.stringify(o) : j; n = normalise(o); loadWarning = ''; got = true; } else if (!big) got = !loadWarning; }
   catch (_) { if (big && !S) { locked = true; loadWarning = 'Your planner could not be opened just now, so nothing is being changed. Close it and open it again.'; } }
-  if (!S) S = n; else if (!got) loadWarning = ''; else if (edits !== was) { unsaved = true; writeNow(); } else adopt(S, n);
+  if (!S) S = n; else if (!got) loadWarning = ''; else if (edits !== was || unsaved || missed(text)) { takeIn(text); seen9 = text; const o = JSON.parse(text); delete o.w9; if (!alike(JSON.parse(JSON.stringify(S)), o)) { unsaved = true; writeNow(); } } else { if (text) try { heard(JSON.parse(text)); } catch (_) { } adopt(S, n); }
+  if (got) seen9 = text;
   if (late && !locked) { unsaved = true; writeNow(); }
+}
+// Two windows can save within the same moment, and the browser passes saves between them with a short delay. So every save (in w9)
+// lists the newest save its window had seen from each other window. When one of ours is missing there, both sets of changes are joined.
+const win9 = uid(); let seen9 = null, read9 = null, count9 = 0, mine9 = [], known9 = {};
+function heard(o) { for (const [k, v] of Object.entries(o?.w9 || {}).slice(0, 20)) if (k !== win9 && Array.isArray(v) && Date.now() - v[1] < 6e5 && !(known9[k]?.[0] > v[0])) known9[k] = [+v[0] || 0, v[1]]; }
+// How things were before the first of our saves the other window had not seen, if there is one.
+function missed(theirs) { mine9 = mine9.filter(x => Date.now() - x.at < 4000); if (!mine9.length || !theirs) return null; try { const o = typeof theirs === 'string' ? JSON.parse(theirs) : theirs, n = +o.w9?.[win9]?.[0] || 0; return mine9.find(x => x.n > n)?.was || null; } catch (_) { return null; } }
+const alike = (a, b) => a === b || !!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && alike(a[k], b[k]));
+function takeIn(theirs) {
+  if (!theirs || !seen9 || theirs === seen9) return;
+  try { const o = JSON.parse(theirs), from = missed(o) || seen9; heard(o); adopt(S, normalise(merge3(JSON.parse(from), JSON.parse(JSON.stringify(S)), o))); } catch (_) { }
+}
+// b: what both started from, m: this window, t: the other one. Where both changed the same thing, this window wins; something edited in either is never deleted by the other.
+function merge3(b, m, t) {
+  const j = JSON.stringify, box = v => v && typeof v === 'object', bs = j(b); if (j(m) === bs) return t; if (j(t) === bs || j(m) === j(t)) return m;
+  if (Array.isArray(m) && Array.isArray(t)) {
+    const o = Array.isArray(b) ? b : [], all = [...o, ...m, ...t];
+    if (all.length && all.every(x => box(x) && x.id)) {
+      const by = l => new Map(l.map(x => [x.id, x])), B = by(o), M = by(m), T = by(t), ids = l => l.map(x => x.id), moved = j(ids(t)) === j(ids(o)), out = [];
+      for (const id of new Set(moved ? [...ids(m), ...ids(t)] : [...ids(t), ...ids(m)])) {
+        const p = B.get(id), x = M.get(id), y = T.get(id);
+        if (x && y) out.push(merge3(p, x, y)); else if (!p || j(x || y) !== j(p)) out.push(x || y);
+      }
+      return out;
+    }
+    if (m.length === t.length && o.length === m.length) return m.map((x, i) => merge3(o[i], x, t[i]));
+    if (all.every(x => typeof x === 'string') && [o, m, t].every(l => new Set(l).size === l.length)) return [...t.filter(x => m.includes(x) || !o.includes(x)), ...m.filter(x => !t.includes(x) && !o.includes(x))];
+    return m;
+  }
+  if (!box(m) || !box(t) || Array.isArray(m) || Array.isArray(t)) return m === undefined && t !== undefined ? t : m;
+  const o = box(b) && !Array.isArray(b) ? b : {}, r = {};
+  for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { if (k === '__proto__') continue; const v = merge3(o[k], m[k], t[k]); if (v !== undefined) r[k] = v; }
+  return r;
 }
 // Another window changed something: takes it in without swapping the objects an open pop-up is still editing.
 function adopt(old, now) {
@@ -129,7 +163,10 @@ function save() {
   clearTimeout(saveT); since ||= Date.now(); saveT = setTimeout(writeNow, clamp(since + 3000 - Date.now(), 0, 500));
 }
 function writeNow() {
-  clearTimeout(saveT); if (!unsaved || locked) return; unsaved = false; since = 0; const t0 = performance.now(), j = JSON.stringify(S), big = isBig();
+  clearTimeout(saveT); if (!unsaved || locked) return; unsaved = false; since = 0; const t0 = performance.now(), big = isBig();
+  if (!big) try { takeIn(localStorage.getItem(KEY)); } catch (_) { }
+  count9++; for (const k in known9) if (Date.now() - known9[k][1] > 6e5) delete known9[k];
+  const j = `{"w9":${JSON.stringify({ ...known9, [win9]: [count9, Date.now()] })},${JSON.stringify(S).slice(1)}`; if (seen9) { mine9.push({ n: count9, at: Date.now(), was: seen9 }); if (mine9.length > 12) mine9.splice(1, 1); } seen9 = j;
   if (big && j.length > 5e6) toVault(j, true);
   else try { localStorage.setItem(KEY, j); if (big) localStorage.removeItem(BIG); saveFailed = false; toVault(j, false); }
   catch (e) { toVault(j, true); }
@@ -232,9 +269,9 @@ const hideUndo = () => { if ($('#toast .link')) $('#toast').replaceChildren(); }
 const sparkle = (e, n) => { ui.cheer = true; const r = (e.currentTarget || e.target).getBoundingClientRect(); Scene.burst(r.left + Math.min(r.width / 2, 40), r.top + r.height / 2, n); };
 
 function applyTheme() {
-  document.documentElement.dataset.theme = S.theme; dyes(S.theme); $('meta[name=theme-color]').content = BARS[S.theme];
-  document.documentElement.classList.toggle('still', !S.motion); const dk = wantsDark(); document.documentElement.toggleAttribute('data-dark', dk); if (dk) $('meta[name=theme-color]').content = '#241029';
-  Scene.set(S.theme, S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const look = dressUp(); document.documentElement.dataset.theme = S.theme; document.documentElement.classList.toggle('still', !S.motion);
+  $('meta[name=theme-color]').content = look.eve || S.theme === 'paper' ? getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || BARS[S.theme] : BARS[S.theme];
+  Scene.set(S.theme, S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches, look);
 }
 function render() {
   if (ui.locked) return; if (S.repeats.length && growTasks(viewedTo())) save();
@@ -310,9 +347,9 @@ function viewToday() {
   const k = ui.day, now = today(), d = peek(k), all = tasksOn(k).sort(byTime), tops = all.filter(t => t.top), rest = all.filter(t => !t.top);
   const late = k === now ? overdue() : [];
   const loose = S.tasks.filter(t => !t.date && !t.done), hs = habitsOn(k), T = S.targets, hr = new Date().getHours();
-  const hello = (hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (S.name ? ', ' + S.name : '');
+  const game = GAMES[S.theme], greet = (hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (S.name ? ', ' + S.name : ''), bday = birthdayMonth(k), hello = game ? game[0] : bday ? 'Happy birthday month!' : greet;
   const nm = hhmm(nowMins()), mine = all.filter(t => !t.cal), next = k === now && all.find(t => t.time && !t.done && t.time >= nm);
-  const facts = [mine.length && `${mine.filter(t => t.done).length} of ${plural(mine.length, 'task')} done`, hs.length && `${hs.filter(x => d.habits[x.id]).length} of ${plural(hs.length, 'habit')}`, d.focus && `${Math.round(d.focus)} min focused`].filter(Boolean);
+  const facts = [(game || bday) && k === now && greet, mine.length && `${mine.filter(t => t.done).length} of ${plural(mine.length, game ? game[1] : 'task')} ${game ? game[2] : 'done'}`, hs.length && `${hs.filter(x => d.habits[x.id]).length} of ${plural(hs.length, 'habit')}`, d.focus && `${Math.round(d.focus)} min focused`].filter(Boolean);
   const dump = card('Clear your head', { class: 'dump' }, h('p', { class: 'hint', id: 'dh' }, 'Write anything, one thought per line. It gets sorted into days, goals and habits, and you check it first.'),
     draft('dump', { rows: 4, 'aria-label': 'Your thoughts', 'aria-describedby': 'dh', placeholder: 'call mum tomorrow 6pm\ngym every mon, wed and fri\nlearn to paint this year' }),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: () => { const l = splitThoughts(ui.drafts.dump || ''); if (!l.length) return $('#dump').focus(); const it = l.map(x => understand(x)); sortFly(it, () => sortDialog(it)); } }, 'Sort my thoughts')));
@@ -515,16 +552,16 @@ function tick() {
   document.title = T().ends ? `${txt} ${T().rest ? 'rest' : 'focus'}` : planner();
   const ck = $('#clock'); if (ck) { const n = new Date(), v = n.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), z = String(n.getSeconds()).padStart(2, '0'); if (ck.dataset.v !== v + z) { ck.dataset.v = v + z; ck.replaceChildren(v, h('small', {}, z)); $('#dayline').style.transform = `scaleX(${(n.getHours() * 60 + n.getMinutes()) / 1440})`; } }
   const f1 = $('#ftime'); if (f1 && f1.textContent !== txt) f1.textContent = txt;
-  const el = $('#time'); if (el) { if (el.textContent !== txt) el.textContent = txt; const f = 1 - ms / total(); $('#lit').setAttribute('d', phase(Math.max(.035, T().rest ? 1 - f : f), 150)); }
+  const el = $('#time'); if (el) { if (el.textContent !== txt) el.textContent = txt; const f = 1 - ms / total(); $('#lit').setAttribute('d', phase(Math.max(.035, T().rest ? 1 - f : f), 150)); const cr = $('#cakering'); if (cr) cr.style.strokeDasharray = `${((T().rest ? 1 - f : f) * 100).toFixed(2)} 100`; }
 }
 function viewFocus() {
   const t = T(), run = !!t.ends, begun = run || t.left != null, k = today(), open = S.tasks.filter(x => !x.done && !x.cal && (!x.date || x.date <= k)).sort(byTime), cur = S.tasks.find(x => x.id === t.task), done = Math.round((total() - leftMs()) / 60000);
-  const svg = s('svg', { class: 'timer', viewBox: '-190 -190 380 380', role: 'img', 'aria-label': 'A moon that fills as you focus' }, s('circle', { r: 186, class: 'halo' }), s('circle', { r: 150, class: 'dark' }), s('defs', {}, s('clipPath', { id: 'litc' }, s('path', { id: 'lit', d: phase(0, 150) }))), s('g', { 'clip-path': 'url(#litc)' }, moon(150, 'tm')), s('circle', { r: 150, class: 'edge' }), s('g', { class: 'orbit' }, s('circle', { cy: -168, r: 7 }), s('circle', { cy: -168, r: 14, class: 'og' })));
+  const svg = s('svg', { class: 'timer', viewBox: '-190 -190 380 380', role: 'img', 'aria-label': 'A moon that fills as you focus' }, s('circle', { r: 186, class: 'halo' }), s('circle', { r: 150, class: 'dark' }), s('defs', {}, s('clipPath', { id: 'litc' }, s('path', { id: 'lit', d: phase(0, 150) }))), s('g', { 'clip-path': 'url(#litc)' }, moon(150, 'tm')), s('circle', { r: 150, class: 'edge' }), s('g', { class: 'cakering' }, s('circle', { r: 168, class: 'cr0' }), s('circle', { r: 168, class: 'cr1', id: 'cakering', pathLength: 100, transform: 'rotate(-90)' })), s('g', { class: 'orbit' }, s('circle', { cy: -168, r: 7 }), s('circle', { cy: -168, r: 14, class: 'og' })));
   queueMicrotask(tick);
-  return h('div', { class: 'focus' + (run ? ' running' : '') }, h('h1', {}, t.rest ? 'Rest a little' : cur ? cur.text : 'Focus'),
+  return h('div', { class: 'focus' + (run ? ' running' : '') }, focusStage(h('h1', {}, t.rest ? 'Rest a little' : cur ? cur.text : 'Focus'),
     h('div', { class: 'moonwrap' }, svg, h('div', { id: 'time', role: 'timer' }, '')),
     h('div', { class: 'row mid' }, h('button', { type: 'button', class: 'main large', id: 'tgo', onclick: toggleTimer }, icon(run ? 'pause' : 'play'), run ? 'Pause' : begun ? 'Carry on' : 'Begin'),
-      begun && h('button', { type: 'button', class: 'quiet', onclick: () => commit(() => { if (!t.rest) credit(done); S.timer = { ...t, ends: null, left: null, rest: false }; }) }, t.rest ? 'End rest' : done >= 1 ? `End and keep ${done} min` : 'Start over')),
+      begun && h('button', { type: 'button', class: 'quiet', onclick: () => commit(() => { if (!t.rest) credit(done); S.timer = { ...t, ends: null, left: null, rest: false }; }) }, t.rest ? 'End rest' : done >= 1 ? `End and keep ${done} min` : 'Start over'))),
     bx('sounds', () => h('div', { class: 'card setup' }, soundPicker())), !begun && bx('flen', () => h('div', { class: 'card setup' }, choice('len', [15, 25, 45, 60].map(n => [n, n + ' min']), t.len, n => commit(() => S.timer.len = n), 'Length'), field('What are you working on?', h('select', { id: 'f-task', onchange: e => commit(() => S.timer.task = e.target.value) }, h('option', { value: '' }, 'Anything'), open.map(x => h('option', { value: x.id, selected: x.id === t.task }, x.text)))))),
     h('p', { class: 'kept' }, peek(k).focus ? `${hours(Math.round(peek(k).focus) / 60)} of focus today` : 'No focus time yet today'));
 }
@@ -570,7 +607,7 @@ let installEvt; addEventListener('beforeinstallprompt', e => { e.preventDefault(
 function viewSettings() {
   const num = (f, l, max, step = 1) => field(l, h('input', { type: 'number', id: 'tg-' + f, min: 0, max, step, value: S.targets[f], onchange: e => { const v = parseFloat(e.target.value); commit(() => S.targets[f] = Number.isFinite(v) ? clamp(v, 0, max) : S.targets[f]); } }));
   const tab = ui.set ||= 'look', part = {
-    look: () => [card('Theme', { class: 'span' }, themePick(S.theme, k => changeTheme(k, () => { save(); render(); })), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'motion', checked: S.motion, onchange: e => { S.motion = e.target.checked; save(); applyTheme(); } }), h('span', {}, 'Moving lights and sparkles'))), monthThemes(), palPick(), placeCard()],
+    look: () => [coloursCard(), card('Theme', { class: 'span' }, themePick(S.theme, k => changeTheme(k, () => { save(); render(); })), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'motion', checked: S.motion, onchange: e => { S.motion = e.target.checked; save(); applyTheme(); } }), h('span', {}, 'Moving lights and sparkles'))), monthThemes(), palPick(), placeCard()],
     you: () => [card('You', {}, field('Your name', h('input', { id: 'name', value: S.name, maxlength: 40, autocomplete: 'given-name', onchange: e => { S.name = e.target.value.trim(); save(); } })), h('p', { class: 'hint' }, plural(liveHabits().length, 'habit') + ' in your planner'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'set-habits', onclick: habitDialog }, 'Edit habits')), turnField()), card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, field('Water, litres', h('input', { type: 'number', id: 'tg-water', min: 0, max: 10, step: .25, value: S.targets.water / 1000, onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) commit(() => { const ml = clamp(Math.round(v * 1000), 0, 10000); S.targets.water = ml < 50 ? 0 : ml; }); } })), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))), calendarCard()],
     show: () => [card('What to show', { class: 'span showc' }, h('p', { class: 'hint' }, 'Hiding something keeps what you saved in it. You can also press Edit page on any page.'), sectionSwitches())],
     keep: () => [backupCard(), lockCard(), netCard(), installEvt && card('Install', {}, h('p', {}, 'Give the planner its own icon and window.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => { installEvt.prompt(); installEvt = null; } }, 'Install app'))), card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); THUMBS.clear(); stopMusic(); folder = null; Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); localStorage.removeItem(TAIL); localStorage.removeItem(DRAFTS); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything')))]
@@ -599,7 +636,7 @@ Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); const shut = !!S.lo
 if (loadWarning) toast(loadWarning, null, 20000);
 if (locked || shut); else if (!S.started) welcome(); else if (S.intro && !refreshed()) opening();
 ticker = setInterval(tick, 250); tick(); ui.enter = true; render(); samePage();
-setInterval(() => { const n = today(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''); if (n !== ui.seen) { ui.quote = null; const old = S.theme; if (followMonth()) { save(); applyTheme(); sayMonth(old); } if (ui.day === ui.seen) ui.day = n; if (ui.week === monday(ui.seen)) ui.week = monday(n); ui.seen = n; if (!dragging) render(); } else if (!typing && !dragging && !$('dialog') && ['today', 'week', 'care', 'nook'].includes(ui.view) && !ui.breath) render(); }, 60000);
+setInterval(() => { const n = today(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''); if (n !== ui.seen) { ui.quote = null; const old = S.theme; if (followMonth()) { save(); applyTheme(); sayMonth(old); } if (ui.day === ui.seen) ui.day = n; if (ui.week === monday(ui.seen)) ui.week = monday(n); ui.seen = n; if (!dragging) render(); } else if (S.dark === 'auto' && wantsDark() !== document.documentElement.hasAttribute('data-eve')) { applyTheme(); if (!typing && !dragging && !$('dialog')) render(); } else if (!typing && !dragging && !$('dialog') && ['today', 'week', 'care', 'nook'].includes(ui.view) && !ui.breath) render(); }, 60000);
 addEventListener('storage', e => { if ((e.key === KEY || e.key === BIG || e.key === TAIL) && e.newValue) loadAll().then(() => { hideUndo(); applyTheme(); if (!dragging) render(); }); });   // another window changed it
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyTheme);
 navigator.storage?.persist?.().catch(() => { });

@@ -2,7 +2,7 @@
 /* Small movements: a lantern light that follows the cursor, boxes that rise as you reach them, tiles that lean towards you, and blossom shaken from the tree. All of it rests when motion is off. Loaded before app.js. */
 const Glow = (() => {
   let lamp, x = 0, y = 0, tx = 0, ty = 0, loop = 0, io = null, lean = null, shook = 0;
-  const plain = () => ['cafe', 'ink', 'paper'].includes(S.theme), LEAN = '.htile,.view9,.bk9,.pnote';
+  const plain = () => ['ink', 'paper'].includes(S.theme), LEAN = '.htile,.view9,.bk9,.pnote';
   const step = () => { x += (tx - x) * .14; y += (ty - y) * .14; lamp.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; loop = Math.abs(tx - x) + Math.abs(ty - y) > .5 ? requestAnimationFrame(step) : 0; };
   const level9 = () => { if (lean) { lean.style.removeProperty('--lx'); lean.style.removeProperty('--ly'); lean = null; } };
   addEventListener('pointermove', e => {

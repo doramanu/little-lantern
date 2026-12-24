@@ -1,13 +1,17 @@
 # Little Lantern
 
-A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, question books, travel plans, bingo, a watchlist, and a studio for languages, dance and guided routines. Twelve themes, one for each month, from Enchanted Christmas and a Rainy Bookshop to plain Paper & Ink.
+A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, question books, travel plans, bingo, a watchlist, and a studio for languages, dance and guided routines. Sixteen themes, from a Mermaid Lagoon and a snowy Alpine Cabin to plain Paper & Ink.
 
 ## Use it
 
-Download the folder and open `index.html` in Edge or Chrome. There is nothing to install.
+Open **https://doramanu.github.io/little-lantern/** in Edge or Chrome. It starts empty, and what you write is saved in that browser on that device. After the first visit it also opens without internet. The browser's menu can install it as an app.
+
+Or choose Code, then Download ZIP, unpack it and open `index.html`. Entries made on the website and in a downloaded copy are kept apart. To move them, save a backup in Settings and open it in the other one.
 
 ## Make it yours
 
+- **Themes:** each one has its own accent colours, evening look, companion and Focus page. The palette button on Today changes the colours. Settings can give every month its own theme, and any theme can go in any month.
+- **Write a wish:** in the Wishlight theme, a wish folds into an origami star and waits in its own jar.
 - **Studio:** the pencil on a section changes its name and contents. "Add a section" makes a new one.
 - **Quotes:** a new one greets you each time the planner opens. The pencil beside it adds your own.
 - **Memory jars:** the pencil renames jars or adds more.
@@ -40,7 +44,7 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Tab:** as you type, a pale ending appears when the planner knows it. Tab fills it in.
 - **Covers and Spotify:** both are off until you switch them on, because they use the internet.
 - **Month:** press Month on the Week page for a word, three things to do and a look back.
-- **Settings:** choose which theme each month brings, or keep one all year, set daily aims and hide anything you do not use.
+- **Settings:** set daily aims, turn the moving lights off, and hide anything you do not use.
 
 ## Your entries
 
