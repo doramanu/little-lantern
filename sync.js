@@ -2,7 +2,8 @@
 /* Google Drive sync. Each person's planner goes to a hidden folder in their own Google Drive, and nowhere else.
    Nothing here contacts Google until someone switches it on. Loaded before app.js; it only defines things. */
 
-let DRIVE_ID = '';   // the site's Google client ID. It is public by design. While empty, sync is not offered.
+// The site's Google client ID. It is public by design, and Google accepts it only from these two addresses. A copy hosted elsewhere needs its own; while empty, sync is not offered.
+let DRIVE_ID = ['https://doramanu.github.io', 'http://127.0.0.1:4827'].includes(location.origin) ? '746695101458-199q57nqrtsvfomq53gk1eu1pb79jabe.apps.googleusercontent.com' : '';
 let DRIVE_API = 'https://www.googleapis.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // only this app's own hidden folder, never the person's files
 const SYNCV = 2;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it

@@ -302,3 +302,4 @@ html[data-theme=noel] .bn:not(.vbn) .ostring path{stroke:#ffe9c4}
 .vision>header{flex-wrap:wrap;gap:10px}.vbtools{align-items:center}.vbtools .choice{margin:0}.vision .vbtools{justify-content:center}dialog.vbbig{width:calc(100vw - 24px);max-width:none;height:calc(100dvh - 24px);max-height:none}.vbstage{display:grid;place-items:center}.vbstage .vb{width:min(100%,calc((100dvh - 190px)*var(--r)))}.peekc .vb{margin:0 auto!important}
 @media(max-width:640px){.vbnew{padding:22px 14px}.vbnew .row{display:grid;width:100%}.vbedit .vbtools{margin:0}}
 .vision>header .choice,.vbtools .choice{width:max-content;max-width:100%;flex:none}.vision>header .choice button,.vbtools .choice button{flex:none;white-space:nowrap;padding-inline:15px}.vbnew .row button{justify-content:center;text-align:center}
+[id^=auto-]{min-width:max-content;padding-inline:12px!important}
