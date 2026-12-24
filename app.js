@@ -28,6 +28,7 @@ const PATHS = {
   year: 'M12 3l1.800 7.200L21 12l-7.200 1.800L12 21l-1.800-7.200L3 12l7.200-1.800z',
   care: 'M12 20C4 14.500 3 9.500 5 7c2-2.500 5.500-2 7 1 1.500-3 5-3.500 7-1 2 2.500 1 7.500-7 13z',
   journal: 'M12 6.500C10 5 7 4.500 4 5v13.500c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.500-6 0-8 1.500zM12 6.500V20M7 9.500h2.500M7 13h2.500M14.500 9.500H17',
+  reflect: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5zM9.800 9.300a2.300 2.300 0 1 1 3.200 2.100c-.7.3-1 .7-1 1.400M12 14.600v.1',
   studio: 'M9 18.500a2.500 2.500 0 1 1-2.500-2.500H9zM9 18.500V6l10-2v12.500M19 16.500A2.500 2.500 0 1 1 16.500 14H19M9 10l10-2',
   nook: 'M5 9h11v5.500a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.500h1.500a2.200 2.200 0 0 1 0 4.500H16M8.500 3q-1.500 1.500 0 3M12.500 3q-1.500 1.500 0 3M4 21h13',
   pauto: 'M12 7v5l3.500 2M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z', pdawn: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5M9.500 6.500L12 4l2.500 2.500M4.500 12l1.800 1M19.500 12l-1.800 1', pday: 'M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800', pdusk: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5M9.500 6.500L12 9l2.500-2.500M4.500 12l1.800 1M19.500 12l-1.800 1', pnight: 'M19 14.500A7.500 7.500 0 1 1 9.500 5a6 6 0 0 0 9.500 9.500z',
@@ -78,11 +79,11 @@ function normalise(o) {
     for (const f of ['mood', 'energy']) if (Number.isInteger(d[f]) && d[f] >= 1 && d[f] <= 5) e[f] = d[f];
     if (d.line) e.line = str(d.line, 1000);
     for (const [hid, v] of Object.entries(d.habits || {})) if (v === true) e.habits[hid] = true;
-    lifeDay(d, e, { str, isTime }); nookDay(d, e); palsDay(d, e, { str, num, arr }); studioDay(d, e, { str, num, arr });
+    lifeDay(d, e, { str, isTime }); nookDay(d, e); palsDay(d, e, { str, num, arr }); studioDay(d, e, { str, num, arr }); craftDay(d, e); wishesDay(d, e);
   }
   const t = o.timer || {};
   return {
-    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
+    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), ...shelvesSaved(o, { str, num, isDay, arr, id }), ...boardSaved(o, { str, isDay, arr }), ...lettersSaved(o, { str, isDay, arr, id }), ...wishesSaved(o, { str, num, isDay, arr, id }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
     ...cupsSaved(o, num), targets: { water: Number.isFinite(T.water) ? clamp(toMl(Math.max(0, T.water)), 0, 20000) : 2000, sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null })),
@@ -237,8 +238,8 @@ function render() {
   if (ui.locked) return; if (S.repeats.length && growTasks(viewedTo())) save();
   const a = document.activeElement, id = a && a !== document.body && a.id, text = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
-  const views = { today: viewToday, week: weekPage, care: viewCare, home: viewHome, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, studio: viewStudio, settings: viewSettings };
-  $('#nav').replaceChildren(brand(), h('div', { class: 'navtop' }, h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), h('button', { type: 'button', id: 'nav-find', 'aria-label': 'Search your planner', title: 'Search (Ctrl K)', onclick: searchAll }, icon('find'))), ...['today', 'week', 'journal', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
+  const views = { today: viewToday, week: weekPage, care: viewCare, home: viewHome, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, reflect: viewReflect, studio: viewStudio, settings: viewSettings };
+  $('#nav').replaceChildren(brand(), h('div', { class: 'navtop' }, h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), h('button', { type: 'button', id: 'nav-find', 'aria-label': 'Search your planner', title: 'Search (Ctrl K)', onclick: searchAll }, icon('find'))), ...['today', 'week', 'journal', 'reflect', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
     h('button', { type: 'button', id: 'nav-' + v, class: NEAR.includes(v) ? 'near' : null, 'aria-current': ui.view === v ? 'page' : null, onclick: () => go(v) }, icon(v), v === 'today' && needNote() && h('i', { class: 'ndot', title: 'Today still needs its jar note' }), h('span', {}, v[0].toUpperCase() + v.slice(1)))), h('button', { type: 'button', id: 'nav-more', class: 'near', 'aria-haspopup': 'dialog', 'aria-current': NEAR.includes(ui.view) ? null : 'page', onclick: morePages }, icon('more'), h('span', {}, 'More')), isWorld() && shown('pal') ? palSpot() : '');
   $('#main').className = 'v-' + ui.view + (ui.enter && lively() ? ' enter' : ''); $('#main').replaceChildren(...[views[ui.view]()].flat().filter(Boolean));
   document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (k) { e.scrollTop = k[0]; e.scrollLeft = k[1]; } else if (e.dataset.keep === 'week') { e.scrollTop = 7 * HOUR - 6; const c = e.querySelector('.now-col'); if (c && e.scrollWidth > e.clientWidth) e.scrollLeft = c.offsetLeft - 54; } });
@@ -348,7 +349,7 @@ function dialog(title, build, cls = '', onclose) {
   dlg.append(h('header', {}, h('h2', {}, title), iconBtn('x', 'Close', close)), body);
   dlg.addEventListener('close', ended);              // Escape closes it too
   let downOn; dlg.addEventListener('pointerdown', e => downOn = e.target); dlg.addEventListener('click', e => { if (e.target === dlg && downOn === dlg && !dlg.dataset.stay) close(); });
-  const draw = () => body.replaceChildren(...[build(close, draw)].flat().filter(Boolean));
+  const draw = () => { const a = document.activeElement, id = body.contains(a) && a.id, at = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null; body.replaceChildren(...[build(close, draw)].flat().filter(Boolean)); const n = id && document.getElementById(id); if (n) { n.focus({ preventScroll: true }); if (at?.[0] != null) try { n.setSelectionRange(...at); } catch (_) { } } };
   draw(); document.body.append(dlg); dlg.showModal(); return dlg;
 }
 const field = (label, input) => h('label', { class: 'field' }, h('span', {}, label), input);

@@ -1,6 +1,6 @@
 # Little Lantern
 
-A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, bingo, a watchlist, and a studio for languages, dance and guided routines. Twelve themes, one for each month, from Enchanted Christmas and a Rainy Bookshop to plain Paper & Ink.
+A magical life planner for days, habits, goals and memories. It has a journal page for every day, memory jars, sealed letters, question books, travel plans, bingo, a watchlist, and a studio for languages, dance and guided routines. Twelve themes, one for each month, from Enchanted Christmas and a Rainy Bookshop to plain Paper & Ink.
 
 ## Use it
 
@@ -18,6 +18,12 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Late nights:** until 4 am you are still on the day before. Change that hour in Settings.
 - **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
 - **Dream map:** "New board" opens an endless page for free-hand drawing, mirror patterns, shapes, notes and arrows. "Draw on this map" starts from your map.
+- **Journal pages:** "Decorate" adds stickers, tape, paper, cut-out letters and your own pictures. Drag a sticker to move it, or pull its corner to size and turn it.
+- **Flip through:** on the Journal page, turns your days like a real book. Each month gathers a bouquet as you keep days.
+- **Letters:** to your future self, "Open when…", or to someone. Decorate the page, choose the envelope and seal, then keep it open, seal it until a day, or lock it with a password. A locked letter is encrypted, so a forgotten password cannot be recovered.
+- **Reflect:** question books such as Goodbye 2026, My birthday, Self growth and Self love. Change any question, or make your own book. What I love most lives here too.
+- **Home:** shopping lists, trips with packing and plans, and drawings that colour in as you save.
+- **Skincare:** morning and evening steps on the Care page, and a reminder when an opened product is past its time.
 - **Watchlist:** choose the categories you watch, or add your own. Only those appear.
 - **Tab:** as you type, a pale ending appears when the planner knows it. Tab fills it in.
 - **Covers and Spotify:** both are off until you switch them on, because they use the internet.
@@ -26,4 +32,4 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 
 ## Your entries
 
-Everything you write stays in your own browser and is never sent anywhere. Clearing the browser's data erases it, so the planner saves a backup every week, to your Downloads or a folder you choose in Settings. You can also set a PIN there. It keeps curious eyes out, but it does not encrypt what is stored. Never upload a backup file here: it holds your whole journal.
+Everything you write stays in your own browser and is never sent anywhere. Clearing the browser's data erases it, so the planner saves a backup every week, to your Downloads or a folder you choose in Settings. You can also set a PIN there. It keeps curious eyes out, but it does not encrypt what is stored. Only letters locked with a password are encrypted. Never upload a backup file here: it holds your whole journal.

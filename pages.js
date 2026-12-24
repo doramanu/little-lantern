@@ -12,7 +12,7 @@ const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.fil
 
 /* ---------- Home ---------- */
 function viewHome() {
-  const o = f => shown(f), cols = [[o('money') && moneyCard()], [o('shop') && shopCard(), o('counts') && countCard()], [o('notes') && noteCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const o = f => shown(f), cols = [[o('money') && moneyCard(), o('pots') && potCard()], [o('wants') && wantCard(), o('shop') && shopCard()], [o('trips') && tripCard(), o('counts') && countCard(), o('notes') && noteCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => { ui.set = 'show'; go('settings'); } }, 'Open Settings')))];
 }
 

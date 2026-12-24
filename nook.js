@@ -15,8 +15,7 @@ function nookSaved(o, { str, num, isDay, arr, id }) {
     sky: SKYMODES.includes(o.sky) ? o.sky : '', bookAim: num(o.bookAim, 1, 500, 12), got: Array.isArray(o.got) ? o.got.filter(x => typeof x === 'string').slice(0, 99) : null,
     books: books.map((b, i) => ({ id: id(b.id), title: str(b.title, 120) || 'Book', author: str(b.author, 80), pages: page(b.pages), at: page(b.at), note: str(b.note, 2000), done: isDay(b.done) ? b.done : null, want: !!b.want && !b.done, rate: num(b.rate, 0, 5, 0), pic: picId(b.pic), tint: num(b.tint, 0, 7, i % 8) })),
     counts: arr(o.counts).filter(c => isDay(c.date)).map(c => ({ id: id(c.id), name: str(c.name, 80) || 'Something lovely', date: c.date })),
-    letters: arr(o.letters).filter(c => isDay(c.open) || c.to).map(c => ({ id: id(c.id), text: str(c.text, 20000), to: isDay(c.open) ? '' : str(c.to, 60), open: isDay(c.open) ? c.open : null, written: isDay(c.written) ? c.written : today() })),
-    money: { cur: str(m.cur, 4) || homeCurrency(), limit: num(m.limit, 0, 1e12, 0), items: arr(m.items).filter(x => isDay(x.date) && x.amt > 0).map(x => ({ id: id(x.id), date: x.date, amt: num(x.amt, 0, 1e12, 0), kind: ['out', 'in', 'save'].includes(x.kind) ? x.kind : 'out', note: str(x.note, 80) })) }
+    money: { cur: str(m.cur, 4) || homeCurrency(), limit: num(m.limit, 0, 1e12, 0), items: arr(m.items).filter(x => isDay(x.date) && x.amt > 0).map(x => ({ id: id(x.id), date: x.date, amt: num(x.amt, 0, 1e12, 0), kind: ['out', 'in', 'save'].includes(x.kind) ? x.kind : 'out', note: str(x.note, 80), ...(picId(x.pot) ? { pot: x.pot } : {}) })) }
   };
 }
 function nookDay(d, e) { if (Array.isArray(d.ink)) { const k = d.ink.filter(q => Array.isArray(q) && q.length >= 4 && q.length < 6000 && q.every(Number.isFinite)).slice(0, 600); if (k.length) e.ink = k; } }
@@ -188,7 +187,7 @@ const TROPHIES = {
 };
 function earned() {
   const D = Object.entries(S.days), g = S.targets, map = {}; S.tasks.forEach(t => { if (t.date) (map[t.date] ||= []).push(t); });
-  const c = { tasks: ownDone().length, streak: Math.max(0, ...liveHabits().map(x => streak(x))), water: D.filter(([, d]) => g.water && d.water >= g.water).length, sleep: D.filter(([, d]) => g.sleep && d.sleep >= g.sleep).length, focus: D.reduce((a, [, d]) => a + (d.focus || 0), 0), books: S.books.filter(b => b.done).length, level: level().n, goals: S.goals.filter(x => x.done).length, letters: S.letters.filter(x => x.open).length, good: D.filter(([k]) => k <= today() && score(k, map[k] || []) >= GOOD).length };
+  const c = { tasks: ownDone().length, streak: Math.max(0, ...liveHabits().map(x => streak(x))), water: D.filter(([, d]) => g.water && d.water >= g.water).length, sleep: D.filter(([, d]) => g.sleep && d.sleep >= g.sleep).length, focus: D.reduce((a, [, d]) => a + (d.focus || 0), 0), books: S.books.filter(b => b.done).length, level: level().n, goals: S.goals.filter(x => x.done).length, letters: S.letters.filter(x => x.open && !x.hide).length, good: D.filter(([k]) => k <= today() && score(k, map[k] || []) >= GOOD).length };
   return Object.keys(TROPHIES).filter(k => TROPHIES[k][2](c));
 }
 function checkTrophies() { const e = earned(); if (!S.got) { S.got = e; return save(); } const fresh = e.filter(x => !S.got.includes(x)); if (!fresh.length) return; S.got.push(...fresh); save(); if (shown('trophies')) { const say = () => toast(`Trophy won: ${TROPHIES[fresh[0]][0]}. ${TROPHIES[fresh[0]][1]}.`); setTimeout(() => { celebrate(); if ($('#toast .link')) setTimeout(say, 7500); else say(); }, 250); } }
@@ -261,7 +260,6 @@ function sketchCard() {
 }
 
 /* ---------- letters, countdowns, money ---------- */
-function readLetter(l) { dialog(l.to ? `Dear ${l.to}` : `From ${fmt(l.written, { month: 'long', day: 'numeric', year: 'numeric' })}`, close => [h('p', { class: 'ltext' }, l.text), h('div', { class: 'row end' }, h('button', { type: 'button', class: 'quiet', onclick: () => { close(); undoable('Letter removed.', () => S.letters = S.letters.filter(x => x.id !== l.id)); } }, 'Remove'), h('button', { type: 'button', class: 'main', onclick: close }, 'Keep it'))]); Scene.burst(innerWidth / 2, innerHeight / 3, 30); }
 const nextCount = () => S.counts.filter(c => c.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1);
 function countCard() {
   const l = nextCount(), past = S.counts.filter(c => c.date < today()); let name = ui.drafts.cn || '';

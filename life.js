@@ -163,7 +163,7 @@ function glance() {
 
 /* ---------- the Care page ---------- */
 function viewCare() {
-  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('supps') && suppCard()], [on('quits') && quitCard(), on('self') && selfCard(), on('medals') && medalCard()], [on('thanks') && thanksCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
+  const k = ui.day, on = f => shown(f), cols = [[on('meals') && mealCard(), on('supps') && suppCard()], [on('skin') && skinCard(), on('quits') && quitCard(), on('self') && selfCard()], [on('thanks') && thanksCard(), on('medals') && medalCard(), on('cycle') && cycleCard()]].map(c => c.filter(Boolean)).filter(c => c.length);
   return [h('div', { class: 'head' }, h('h1', {}, 'Care'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous day', () => { ui.day = add(k, -1); render(); }, { id: 'cpd' }), h('strong', {}, longDate(k)), iconBtn('right', 'Next day', () => { ui.day = add(k, 1); render(); }, { id: 'cnd' }), k !== today() && h('button', { type: 'button', class: 'mini', onclick: () => go('care') }, 'Today'))),
     cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : card('Nothing here yet', {}, h('p', { class: 'hint' }, 'Every part of this page is hidden. Bring some back in Settings.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => go('settings') }, 'Open Settings')))];
 }
