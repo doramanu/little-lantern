@@ -19,6 +19,7 @@ function fill(el, props, kids) {
 const h = (t, p, ...k) => fill(document.createElement(t), p, k);
 const s = (t, p, ...k) => fill(document.createElementNS('http://www.w3.org/2000/svg', t), p, k);
 const PATHS = {
+  ...PATHS_MORE,
   today: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   home: 'M4 11.5L12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6',
   week: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4M9 14h2M14 14h1M9 17h2',
@@ -42,7 +43,7 @@ const iconBtn = (n, label, onclick, extra) => h('button', { type: 'button', clas
 const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const date = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const add = (k, n) => { const d = date(k); return key(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
-const today = () => key(new Date());
+const today = () => dayOf(Date.now());                          // see daily.js: late nights still count for the day before
 const dow = k => (date(k).getDay() + 6) % 7;                    // Monday = 0
 const monday = k => add(k, -dow(k));
 const FMTS = new Map();
@@ -81,11 +82,11 @@ function normalise(o) {
   }
   const t = o.timer || {};
   return {
-    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
+    v: 4, ...lifeSaved(o, { str, num, isDay, isTime, arr, id }), ...nookSaved(o, { str, num, isDay, arr, id }), ...palsSaved(o, { str, num, isDay, arr, id }), ...studioSaved(o, { str, num, isDay, arr, id }), ...keepSaved(o, { str }), ...pagesSaved(o, { str, arr, id }), ...dailySaved(o, { str, num, isDay, isTime, arr }), started: !!o.started, name: str(o.name, 40), theme: THEMES[o.theme] && !(o.v === 1 && o.theme === 'forest') ? o.theme : 'noel', motion: o.motion !== false,
     ...cupsSaved(o, num), targets: { water: Number.isFinite(T.water) ? clamp(toMl(Math.max(0, T.water)), 0, 20000) : 2000, sleep: num(T.sleep, 0, 14, 8), move: num(T.move, 0, 600, 30), read: num(T.read, 0, 500, 20) },
     lastBackup: isDay(o.lastBackup) ? o.lastBackup : null,
     habits: arr(o.habits).map(x => ({ id: id(x.id), name: str(x.name, 80) || 'Habit', days: Array.isArray(x.days) && x.days.some(n => n >= 0 && n < 7) ? [...new Set(x.days.filter(n => Number.isInteger(n) && n >= 0 && n < 7))].sort() : [0, 1, 2, 3, 4, 5, 6], from: isDay(x.from) ? x.from : today(), until: isDay(x.until) ? x.until : null })),
-    tasks: arr(o.tasks).map(x => ({ id: id(x.id), text: str(x.text) || 'Task', date: isDay(x.date) ? x.date : null, time: isDay(x.date) && isTime(x.time) ? x.time : null, dur: num(x.dur, 15, 1440, 60), done: !!x.done, top: !!x.top, step: x.step ? str(x.step, 40) : null, cal: x.cal ? str(x.cal, 60) : null })),
+    tasks: arr(o.tasks).map(x => ({ id: id(x.id), text: str(x.text) || 'Task', date: isDay(x.date) ? x.date : null, time: isDay(x.date) && isTime(x.time) ? x.time : null, dur: num(x.dur, 15, 1440, 60), done: !!x.done, top: !!x.top, step: x.step ? str(x.step, 40) : null, cal: x.cal ? str(x.cal, 60) : null, rep: x.rep ? str(x.rep, 28) : null })),
     goals: arr(o.goals).map(x => ({ id: id(x.id), name: str(x.name, 160) || 'Goal', area: AREAS.includes(x.area) ? x.area : 'Growth', year: num(x.year, 2000, 2200, goalYear()), why: str(x.why), done: !!x.done, ...goalSaved(x, { str }), steps: arr(x.steps).map(p => ({ id: id(p.id), text: str(p.text, 200) || 'Step', done: !!p.done })) })),
     wheel: Object.fromEntries(AREAS.map(a => [a, Math.round(num(o.wheel?.[a], 0, 10, 0))])),
     days, timer: { len: num(t.len, 1, 180, 25), rest: !!t.rest, ends: Number.isFinite(t.ends) ? t.ends : null, left: Number.isFinite(t.left) ? clamp(t.left, 0, 180 * 60000) : null, task: str(t.task, 40) }
@@ -93,7 +94,7 @@ function normalise(o) {
 }
 // In December people are planning the year ahead.
 const planner = () => 'Little Lantern';
-function goalYear() { const d = new Date(); return d.getFullYear() + (d.getMonth() === 11 ? 1 : 0); }
+function goalYear() { const k = today(); return +k.slice(0, 4) + (k.slice(5, 7) === '12' ? 1 : 0); }
 
 let S, saveFailed = false, loadWarning = '', locked = false, wasEmpty = false;
 function load() {
@@ -121,7 +122,7 @@ function adopt(old, now) {
 // Small planners are written at once. Once writing takes noticeable time, it waits for a short pause in typing.
 let unsaved = false, since = 0, saveT, cost = 0, edits = 0;
 function save() {
-  if (locked) return; edits++; unsaved = true; if (cost < 12) return writeNow();
+  if (locked) return; keepDrafts(); edits++; unsaved = true; if (cost < 12) return writeNow();
   clearTimeout(saveT); since ||= Date.now(); saveT = setTimeout(writeNow, clamp(since + 3000 - Date.now(), 0, 500));
 }
 function writeNow() {
@@ -171,18 +172,24 @@ function understand(raw, base = today()) {
   const out = { bucket: 'week', date: null, time: null, days: null }, now = today();
   const take = (re, fn) => { const m = t.match(re); if (m && fn(m) !== false) { t = t.replace(m[0], ' '); return true; } return false; };
   const isGoal = /\b(goal|this year|next year|(in|by|for) 20\d\d|by (the )?end of|become|learn (to|how|a |an |some )?|save (up )?[£$€₹]?\s?\d|lose \d+ ?(kg|lb|kilo|pound)|run a (half|marathon)|write a book|start a (business|company|blog|channel)|get (fit|healthy|promoted|stronger))\b/i.test(t);
-  take(/\b(?:at\s+|@\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\b\.?/i, m => { let H = +m[1] % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0), M = +(m[2] || 0); if (+m[1] > 12 || M > 59) return false; out.time = hhmm(H * 60 + M); })
+  if (take(/\btonight(?: at)? (\d{1,2})(?!\s*[ap:.\d])/i, m => { if (+m[1] < 5 || +m[1] > 11) return false; out.time = hhmm(+m[1] * 60 + 720); out.date = now; out.bucket = 'day'; }));
+  else take(/\b(?:at\s+|@\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\b\.?/i, m => { let H = +m[1] % 12 + (m[3].toLowerCase() === 'p' ? 12 : 0), M = +(m[2] || 0); if (+m[1] > 12 || M > 59) return false; out.time = hhmm(H * 60 + M); })
     || take(/\b(?:at\s+|@\s*)?([01]?\d|2[0-3]):([0-5]\d)\b/i, m => { out.time = hhmm(+m[1] * 60 + +m[2]); })
     || take(/\bat\s+(\d{1,2})(?=\s|$)/i, m => { let H = +m[1]; if (H > 23) return false; if (H >= 1 && H <= 6) H += 12; out.time = hhmm(H * 60); });
-  const habit = take(/\b(?:every ?day|each day|daily|every (?:morning|night|evening))\b/i, () => { out.days = [0, 1, 2, 3, 4, 5, 6]; })
+  let plan = hearRepeat(take);
+  const habit = !plan && (take(/\b(?:every ?day|each day|daily|every (?:morning|night|evening))\b/i, () => { out.days = [0, 1, 2, 3, 4, 5, 6]; })
     || take(/\b(?:every|each) weekdays?\b/i, () => { out.days = [0, 1, 2, 3, 4]; }) || take(/\b(?:every|each) weekend\b/i, () => { out.days = [5, 6]; })
-    || take(new RegExp(`\\b(?:every|each)\\s+(${DAYRE}(?:(?:\\s*(?:,|&|\\/|and)\\s*|\\s+)${DAYRE})*)\\b`, 'i'), m => { const l = m[1].match(new RegExp(DAYRE, 'gi')).map(dayIndex).filter(i => i >= 0); if (!l.length) return false; out.days = [...new Set(l)].sort(); });
-  if (habit) { out.bucket = 'habit'; out.time = null; }
+    || take(new RegExp(`\\b(?:every|each)\\s+(${DAYRE}(?:(?:\\s*(?:,|&|\\/|and)\\s*|\\s+)${DAYRE})*)\\b`, 'i'), m => { const l = m[1].match(new RegExp(DAYRE, 'gi')).map(dayIndex).filter(i => i >= 0); if (!l.length) return false; out.days = [...new Set(l)].sort(); }));
+  if (habit && out.time) plan = { every: out.days.length === 7 ? 'day' : 'week', n: 1, days: out.days };
+  if (habit) out.bucket = 'habit';
   else {
     const set = k => { out.date = k; out.bucket = 'day'; };
     take(/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/i, () => set(now))
       || take(/\bday after tomorrow\b/i, () => set(add(now, 2))) || take(/\b(?:tomorrow|tmrw?|tmr)\b/i, () => set(add(now, 1)))
-      || take(/\bin (\d{1,3}) (day|week)s?\b/i, m => set(add(now, +m[1] * (m[2].toLowerCase() === 'week' ? 7 : 1))))
+      || take(/\bin (\d{1,3}|an?|one|two|three|four|five|six) (day|week|month|year)s?\b/i, m => { const n = +m[1] || NUMS[m[1].toLowerCase()], u = m[2].toLowerCase(); if (u === 'month' || u === 'year') { if (isGoal || n > 60) return false; set(addMonths(now, u === 'year' ? n * 12 : n)); } else set(add(now, n * (u === 'week' ? 7 : 1))); })
+      || take(/\b(?:on |by |due |before )?(20\d\d)-(\d\d)-(\d\d)\b/i, m => { const k = `${m[1]}-${m[2]}-${m[3]}`; if (key(date(k)) !== k) return false; set(k); })
+      || take(/\b(?:on |by |due |before )(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?(?![\/\d])/i, m => { const k = numberDate(m[1], m[2], m[3], now); if (!k) return false; set(k); })
+      || take(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](20\d\d|\d\d)(?![\/\d])/, m => { const k = numberDate(m[1], m[2], m[3], now); if (!k) return false; set(k); })
       || take(/\bthis weekend\b/i, () => set(dow(now) >= 5 ? now : add(monday(now), 5)))
       || take(new RegExp(`\\b(on |this |next |by )?(${DAYRE})\\b`, 'i'), m => {
         const w = m[2].toLowerCase(), i = dayIndex(w); if (i < 0 || (!m[1] && ['sat', 'sun', 'wed'].includes(w))) return false;
@@ -192,7 +199,13 @@ function understand(raw, base = today()) {
       || take(new RegExp(`\\b(?:on |by )?${MONRE} (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (20\\d\\d))?`, 'i'), m => onDate(+m[2], m[1], m[3]));
     function onDate(d, mon, y) { const mi = MONTHS.indexOf(mon.slice(0, 3).toLowerCase()); let k = key(new Date(+(y || now.slice(0, 4)), mi, d)); if (date(k).getDate() !== d) return false; if (!y && k < now) k = key(new Date(+now.slice(0, 4) + 1, mi, d)); set(k); }
     if (!out.date && out.time) set(base);
-    if (!out.date) { if (isGoal) out.bucket = 'goal'; else take(/\b(?:this|next) week\b/i, () => { }); }
+    // Just after midnight, a time later in the day means the day about to begin.
+    if (out.date === now && out.time && lateNow() && mins(out.time) >= S.turn * 60 && !/\btonight\b/i.test(raw)) out.date = add(now, 1);
+    if (!out.date && !plan) { if (isGoal) out.bucket = 'goal'; else take(/\b(?:this|next) week\b/i, () => { }); }
+  }
+  if (plan) {
+    let from = habit || !out.date ? (base > now ? base : now) : out.date; if ((habit || !out.date || out.date === now) && from === now && out.time && out.time < hhmm(nowMins())) from = add(now, 1);
+    out.bucket = 'repeat'; out.plan = plan; if (plan.every === 'week' && !plan.days) plan.days = [dow(from)]; out.date = firstOf(plan, from); if (plan.every === 'week') plan.days = cleanDays(plan.days, out.date);
   }
   t = t.replace(/\s+/g, ' ').trim().replace(/^(?:goal|todo|to do)\s*:\s*/i, '').replace(/[\s,]+(?:on|at|by)$/i, '').replace(/^[,\s]+|[,\s]+$/g, '');
   out.text = (t || raw.trim()).replace(/^./, c => c.toUpperCase());
@@ -201,7 +214,7 @@ function understand(raw, base = today()) {
 const splitThoughts = txt => txt.split(/[\n;]+/).flatMap(l => /\b(every|each)\b/i.test(l) || /\d,\d/.test(l) ? [l] : l.split(',')).map(x => x.trim()).filter(Boolean);
 
 /* ---------- screen state ---------- */
-const ui = { view: 'today', day: today(), week: monday(today()), year: new Date().getFullYear(), pick: today(), goalYear: goalYear(), seen: today(), drafts: {}, from: {} };
+const ui = { view: 'today', day: today(), week: monday(today()), year: +today().slice(0, 4), pick: today(), goalYear: goalYear(), seen: today(), drafts: {}, from: {} };
 let dragging = false;
 
 function commit(fn) { if (fn) fn(); hideUndo(); save(); render(); if (ui.cheer) { ui.cheer = false; cheer(); } checkTrophies(); }
@@ -221,13 +234,12 @@ function applyTheme() {
   Scene.set(S.theme, S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 function render() {
-  if (ui.locked) return;
+  if (ui.locked) return; if (S.repeats.length && growTasks(viewedTo())) save();
   const a = document.activeElement, id = a && a !== document.body && a.id, text = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
   const views = { today: viewToday, week: weekPage, care: viewCare, home: viewHome, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, studio: viewStudio, settings: viewSettings };
-  $('#nav').replaceChildren(brand(), h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), ...['today', 'week', 'journal', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
-    h('button', { type: 'button', id: 'nav-' + v, 'aria-current': ui.view === v ? 'page' : null, onclick: () => go(v) }, icon(v), v === 'today' && needNote() && h('i', { class: 'ndot', title: 'Today still needs its jar note' }), h('span', {}, v[0].toUpperCase() + v.slice(1)))), isWorld() && shown('pal') ? palSpot() : '');
-  { const n = $('#nav'), c = n.querySelector('[aria-current]'); if (c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2; }
+  $('#nav').replaceChildren(brand(), h('div', { class: 'navtop' }, h('button', { type: 'button', id: 'nav-add', 'aria-label': 'Add anything', title: 'Add anything (N)', onclick: quickAdd }, icon('plus'), h('span', {}, 'Add')), h('button', { type: 'button', id: 'nav-find', 'aria-label': 'Search your planner', title: 'Search (Ctrl K)', onclick: searchAll }, icon('find'))), ...['today', 'week', 'journal', 'care', 'home', 'studio', 'nook', 'goals', 'focus', 'year', 'settings'].map(v =>
+    h('button', { type: 'button', id: 'nav-' + v, class: NEAR.includes(v) ? 'near' : null, 'aria-current': ui.view === v ? 'page' : null, onclick: () => go(v) }, icon(v), v === 'today' && needNote() && h('i', { class: 'ndot', title: 'Today still needs its jar note' }), h('span', {}, v[0].toUpperCase() + v.slice(1)))), h('button', { type: 'button', id: 'nav-more', class: 'near', 'aria-haspopup': 'dialog', 'aria-current': NEAR.includes(ui.view) ? null : 'page', onclick: morePages }, icon('more'), h('span', {}, 'More')), isWorld() && shown('pal') ? palSpot() : '');
   $('#main').className = 'v-' + ui.view + (ui.enter && lively() ? ' enter' : ''); $('#main').replaceChildren(...[views[ui.view]()].flat().filter(Boolean));
   document.querySelectorAll('[data-keep]').forEach(e => { const k = keep[e.dataset.keep]; if (k) { e.scrollTop = k[0]; e.scrollLeft = k[1]; } else if (e.dataset.keep === 'week') { e.scrollTop = 7 * HOUR - 6; const c = e.querySelector('.now-col'); if (c && e.scrollWidth > e.clientWidth) e.scrollLeft = c.offsetLeft - 54; } });
   if (ui.enter) { ui.enter = false; document.querySelectorAll('#main .card').forEach((c, i) => c.style.setProperty('--i', Math.min(i, 9))); document.querySelector('#nav [aria-current] svg')?.classList.add('hop'); }
@@ -274,13 +286,16 @@ function flower(g) {
 function taskRow(t, o = {}) {
   const late = t.date && t.date < today() && !t.done && o.late;
   return h('li', { class: 'task' + (t.done ? ' done' : '') },
-    h('label', {}, h('input', { type: 'checkbox', id: 'tk-' + t.id, checked: t.done, onchange: e => { const v = e.target.checked; if (v) sparkle(e); commit(() => setTaskDone(t, v)); pop('tk-' + t.id); } }), h('span', { class: 'tx' }, t.text)),
+    h('label', {}, h('input', { type: 'checkbox', id: 'tk-' + t.id, checked: t.done, onchange: e => { const v = e.target.checked; if (v) sparkle(e); commit(() => setTaskDone(t, v)); pop('tk-' + t.id); } }), h('span', { class: 'tx' }, t.text)), repOf(t) && h('span', { class: 'again', title: saysRepeat(repOf(t), repOf(t).from) }, icon('again')),
     t.time && h('small', {}, clock(t.time)), late && h('small', {}, fmt(t.date, { month: 'short', day: 'numeric' })),
     o.bring && h('button', { type: 'button', class: 'mini', onclick: () => commit(() => { t.date = ui.day; t.time = null; t.top = false; }) }, ui.day === today() ? 'Do today' : 'Do this day'),
     iconBtn('edit', 'Edit ' + t.text, () => taskDialog(t)));
 }
 function addTask(txt, k, extra = {}) {
-  const u = understand(txt, k), t = { id: uid(), text: u.bucket === 'habit' || u.bucket === 'goal' ? txt : u.text, date: u.date || k, time: u.time, dur: 60, done: false, top: false, step: null, ...extra };
+  const u = understand(txt, k);
+  if (u.bucket === 'habit') Object.assign(u, { bucket: 'repeat', plan: { every: u.days.length === 7 ? 'day' : 'week', n: 1, days: u.days }, date: firstOf({ every: 'week', n: 1, days: u.days }, k) });
+  if (u.bucket === 'repeat') return undoable(`${u.text}. ${saysRepeat({ ...u.plan }, u.date)}${u.time ? ' at ' + clock(u.time) : ''}${u.date === k ? '' : ', from ' + longDate(u.date)}.`, () => putAway({ ...u, top: !!extra.top }));
+  const t = { id: uid(), text: u.bucket === 'habit' || u.bucket === 'goal' ? txt : u.text, date: u.date || k, time: u.time, dur: 60, done: false, top: false, step: null, ...extra };
   if (t.top && t.date !== k) t.top = false;
   commit(() => S.tasks.push(t)); if (t.date !== k) toast(`Added to ${longDate(t.date)}.`);
 }
@@ -289,10 +304,10 @@ const meter = (name, v, t) => { const b = h('i'); glide(name + ui.day, clamp(v /
 
 function viewToday() {
   const k = ui.day, now = today(), d = peek(k), all = tasksOn(k).sort(byTime), tops = all.filter(t => t.top), rest = all.filter(t => !t.top);
-  const late = k === now ? S.tasks.filter(t => t.date && t.date < now && !t.done && !t.cal).sort((a, b) => a.date < b.date ? 1 : -1) : [];
+  const late = k === now ? overdue() : [];
   const loose = S.tasks.filter(t => !t.date && !t.done), hs = habitsOn(k), T = S.targets, hr = new Date().getHours();
   const hello = (hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (S.name ? ', ' + S.name : '');
-  const nm = hhmm(new Date().getHours() * 60 + new Date().getMinutes()), mine = all.filter(t => !t.cal), next = k === now && all.find(t => t.time && !t.done && t.time >= nm);
+  const nm = hhmm(nowMins()), mine = all.filter(t => !t.cal), next = k === now && all.find(t => t.time && !t.done && t.time >= nm);
   const facts = [mine.length && `${mine.filter(t => t.done).length} of ${plural(mine.length, 'task')} done`, hs.length && `${hs.filter(x => d.habits[x.id]).length} of ${plural(hs.length, 'habit')}`, d.focus && `${Math.round(d.focus)} min focused`].filter(Boolean);
   const dump = card('Clear your head', { class: 'dump' }, h('p', { class: 'hint', id: 'dh' }, 'Write anything, one thought per line. It gets sorted into days, goals and habits, and you check it first.'),
     draft('dump', { rows: 4, 'aria-label': 'Your thoughts', 'aria-describedby': 'dh', placeholder: 'call mum tomorrow 6pm\ngym every mon, wed and fri\nlearn to paint this year' }),
@@ -314,12 +329,14 @@ function viewToday() {
   const read = T.read > 0 && h('div', { class: 'track' }, h('h3', {}, 'Reading'), h('button', { type: 'button', class: 'link bookl', id: 'book', onclick: () => reading() ? bookDialog(reading()) : bookDialog(null, true) }, reading() ? reading().title : 'Choose a book'), h('p', {}, h('b', {}, d.read || 0), ` of ${plural(T.read, 'page')}`), meter('read', d.read || 0, T.read), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'r5', onclick: e => bump('read', 5, 2000, e) }, '+5 pages'), h('button', { type: 'button', class: 'mini', id: 'r20', onclick: e => bump('read', 20, 2000, e) }, '+20 pages'), d.read > 0 && iconBtn('minus', '5 pages less', () => bump('read', -5, 2000), { id: 'rm' })));
   const orbs = f => h('div', { class: 'orbs', role: 'group', 'aria-label': f }, MOODS.map((m, i) => h('button', { type: 'button', id: f + i, 'aria-pressed': String(d[f] === i + 1), 'aria-label': f === 'energy' ? ['Empty', 'Low', 'Steady', 'High', 'Full'][i] : m, title: f === 'energy' ? ['Empty', 'Low', 'Steady', 'High', 'Full'][i] : m, onclick: e => { sparkle(e, 6); commit(() => { const q = day(k); if (q[f] === i + 1) delete q[f]; else q[f] = i + 1; }); } }, f === 'mood' ? face(i) : h('i', { style: `--n:${i + 1}` }))));
   const mood = card('How it feels', {}, h('div', { class: 'feel' }, h('h3', {}, 'Mood'), h('span', {}, d.mood ? MOODS[d.mood - 1] : '')), orbs('mood'), h('div', { class: 'feel' }, h('h3', {}, 'Energy'), h('span', {}, d.energy ? ['Empty', 'Low', 'Steady', 'High', 'Full'][d.energy - 1] : '')), orbs('energy'));
-  const more = [shown('sky') && skyCard(k), h('div', { class: 'cols' }, h('div', { class: 'col' }, dump, shown('stars') && starCard()), h('div', { class: 'col' }, line, (move || read) && card('Body and book', {}, move, read)), h('div', { class: 'col third' }, sleep, shown('week') && weekHabit(), shown('peek') && shown('vision') && peekCard()))];
-  const part = partOf(), top = [banner(k, hello, facts, next), h('div', { class: 'striprow' }, weekStrip(), k === now && partPick())];
-  if (part === 'am') return [...top, h('div', { class: 'three3' }, topCard, habits, focusCard()), shown('quote') && quoteBar(), glance(), h('div', { class: 'three3 b' }, list, sleep, h('div', { class: 'col' }, shown('thanks') && thankLine('morning'), water))];
-  if (part === 'pm') return [...top, h('div', { class: 'three3 even' }, closeCard(), habits, tomorrowCard()), shown('jars') && jarCard(), h('div', { class: 'three3 b' }, line, mood, h('div', { class: 'col' }, shown('thanks') && thankLine('night'), water)), glance()];
+  const part = partOf(), body = (move || read) && card('Body and book', {}, move, read);
+  const more = () => [part === 'am' && shown('jars') && jarCard(), shown('sky') && skyCard(k), h('div', { class: 'cols' }, h('div', { class: 'col' }, dump, shown('stars') && starCard()), h('div', { class: 'col' }, part !== 'pm' && line, body, part === 'pm' && loose.length > 0 && list), h('div', { class: 'col third' }, part === 'am' ? mood : sleep, shown('week') && weekHabit(), shown('peek') && shown('vision') && peekCard()))].filter(Boolean);
+  const top = [banner(k, hello, facts, next), h('div', { class: 'striprow' }, weekStrip(), k === now && partPick())];
+  const rest9 = says => [h('button', { type: 'button', class: 'moreb', id: 'moreb', 'aria-expanded': String(S.more), onclick: () => { S.more = !S.more; save(); render(); } }, icon('down'), S.more ? 'Show less' : says), ...(S.more ? more() : [])];
+  if (part === 'am') return [...top, h('div', { class: 'three3' }, topCard, habits, focusCard()), shown('quote') && quoteBar(), glance(), h('div', { class: 'three3 b' }, list, sleep, h('div', { class: 'col' }, shown('thanks') && thankLine('morning'), water)), ...rest9('More for today: mood, jars, movement, reading and thoughts')];
+  if (part === 'pm') return [...top, h('div', { class: 'three3 even' }, closeCard(late), habits, tomorrowCard()), shown('jars') && jarCard(), h('div', { class: 'three3 b' }, line, mood, h('div', { class: 'col' }, shown('thanks') && thankLine('night'), water)), glance(), ...rest9('More for today: sleep, movement, reading and thoughts')];
   return [...top, h('div', { class: 'three3' }, topCard, habits, focusCard()), shown('quote') && quoteBar(), glance(), h('div', { class: 'three3 b' }, list, water, mood), shown('jars') && jarCard(),
-    h('button', { type: 'button', class: 'moreb', id: 'moreb', 'aria-expanded': String(S.more), onclick: () => { S.more = !S.more; save(); render(); } }, icon('down'), S.more ? 'Show less' : 'More for today: thoughts, sleep, movement, sky and stars'), ...(S.more ? more : [])];
+    ...rest9('More for today: thoughts, sleep, movement, sky and stars')];
 }
 
 /* ---------- dialogs ---------- */
@@ -336,21 +353,23 @@ function dialog(title, build, cls = '', onclose) {
 }
 const field = (label, input) => h('label', { class: 'field' }, h('span', {}, label), input);
 function taskDialog(t, isNew) {
-  const f = { ...t };
+  const r = repOf(t), f = { ...t, plan: r ? { every: r.every, n: r.n, days: r.days, until: r.until } : null }, was = JSON.stringify(f.plan); let later = false;
   dialog(isNew ? 'New task' : 'Edit task', (close, draw) => h('form', { onsubmit: e => {
     e.preventDefault(); if (!f.text.trim()) return $('#t-text').focus();
-    f.text = f.text.trim(); if (!f.date) { f.time = null; f.top = false; }
+    f.text = f.text.trim(); if (!f.date) { f.time = null; f.top = false; f.plan = null; }
     if (f.top && S.tasks.filter(x => x.top && x.date === f.date && x.id !== f.id).length >= 3) { f.top = false; toast('That day already has three top tasks, so this one joined the list.'); }
-    const msgKept = f.top === t.top; const was = t.done; close();
-    (msgKept ? commit : fn => { fn(); save(); render(); })(() => { const done = f.done; Object.assign(t, f, { done: was }); if (done !== was) setTaskDone(t, done); if (!S.tasks.includes(t)) S.tasks.push(t); });
+    const msgKept = f.top === t.top, all = later || JSON.stringify(f.plan) !== was; close();
+    (msgKept ? commit : fn => { fn(); save(); render(); })(() => keepTask(t, f, all));
   } },
     field('Task', h('input', { id: 't-text', value: f.text, maxlength: 400, required: true, autocomplete: 'off', oninput: e => f.text = e.target.value })),
-    h('div', { class: 'grid2' }, field('Day (empty means any day)', h('input', { id: 't-date', type: 'date', value: f.date || '', onchange: e => { f.date = e.target.value || null; draw(); } })),
+    h('div', { class: 'grid2' }, field('Day (empty means any day)', h('input', { id: 't-date', type: 'date', value: f.date || '', onchange: e => { const o = f.date; f.date = e.target.value || null; if (f.plan && f.date && o && f.plan.days?.join() === String(dow(o))) f.plan.days = [dow(f.date)]; draw(); } })),
       field('Time (optional)', h('input', { id: 't-time', type: 'time', value: f.time || '', disabled: !f.date, onchange: e => { f.time = e.target.value || null; draw(); } })),
       f.time && field('How long', h('select', { id: 't-dur', onchange: e => f.dur = +e.target.value }, [...new Set([15, 30, 45, 60, 90, 120, 180, 240, 480, f.dur])].sort((a, b) => a - b).map(m => h('option', { value: m, selected: m === f.dur }, m < 60 ? m + ' min' : hours(m / 60)))))),
+    f.date && !f.step && !f.cal && repeatFields(f, 't', draw),
+    r && f.plan && h('div', { class: 'field' }, h('span', {}, 'Change'), choice('t-sc', [['one', 'Only this day'], ['later', 'This day and later']], later ? 'later' : 'one', v => { later = v === 'later'; draw(); }, 'Which days to change')),
     f.date && h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: f.top, onchange: e => f.top = e.target.checked }), h('span', {}, 'One of the day’s top three')),
     !isNew && h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: f.done, onchange: e => f.done = e.target.checked }), h('span', {}, 'Done')),
-    h('div', { class: 'row end' }, !isNew && h('button', { type: 'button', class: 'quiet', onclick: () => { close(); undoable('Task deleted.', () => S.tasks = S.tasks.filter(x => x.id !== t.id)); } }, 'Delete'), h('button', { class: 'main' }, isNew ? 'Add task' : 'Save task'))));
+    h('div', { class: 'row end' }, !isNew && r && h('button', { type: 'button', class: 'quiet', id: 't-stop', onclick: () => { close(); undoable('Stopped. Days you already finished are kept.', () => { stopRepeat(r.id, t.date); S.tasks = S.tasks.filter(x => x.id !== t.id); }); } }, 'Delete this and later'), !isNew && h('button', { type: 'button', class: 'quiet', id: 't-del', onclick: () => { close(); undoable('Task deleted.', () => S.tasks = S.tasks.filter(x => x.id !== t.id)); } }, r ? 'Delete this day' : 'Delete'), h('button', { class: 'main' }, isNew ? 'Add task' : 'Save task'))));
   $('#t-text').focus();
 }
 const newTask = o => taskDialog({ id: uid(), text: '', date: null, time: null, dur: 60, done: false, top: false, step: null, ...o }, true);
@@ -361,17 +380,15 @@ function sortDialog(items) {
     if (!items.length) return h('p', { class: 'hint' }, 'Nothing left to add.');
     return [h('p', { class: 'hint' }, 'Change anything that landed in the wrong place.'), h('ul', { class: 'sorted' }, items.map((x, i) => h('li', {},
       h('input', { value: x.text, id: 'so-' + i, 'aria-label': 'Text', maxlength: 400, oninput: e => x.text = e.target.value }),
-      h('select', { 'aria-label': 'Where it goes', onchange: e => { const v = e.target.value; x.bucket = v === 'today' ? 'day' : v; if (v === 'today') x.date = today(); if (v === 'day' && (!x.date || x.date === today())) x.date = add(today(), 1); if (v === 'habit') x.days ||= [0, 1, 2, 3, 4, 5, 6]; draw(); } },
-        [['today', 'Today'], ['day', 'On a day'], ['week', 'Any day'], ['goal', ui.goalYear + ' goal'], ['habit', 'Habit']].map(([v, l]) => h('option', { value: v, selected: v === (x.bucket === 'day' && x.date === today() ? 'today' : x.bucket) }, l))),
+      h('select', { 'aria-label': 'Where it goes', onchange: e => { const v = e.target.value; x.bucket = v === 'today' ? 'day' : v; if (v === 'today') x.date = today(); if (v === 'day' && (!x.date || x.date === today())) x.date = add(today(), 1); if (v === 'habit') x.days ||= [0, 1, 2, 3, 4, 5, 6]; if (v === 'repeat') { x.date ||= today(); x.plan ||= { every: 'week', n: 1, days: x.days || [dow(x.date)] }; } draw(); } },
+        [['today', 'Today'], ['day', 'On a day'], ['week', 'Any day'], ['repeat', 'Repeats'], ['goal', ui.goalYear + ' goal'], ['habit', 'Habit']].map(([v, l]) => h('option', { value: v, selected: v === (x.bucket === 'day' && x.date === today() ? 'today' : x.bucket) }, l))),
       iconBtn('x', 'Leave this out', () => { items.splice(i, 1); draw(); }),
       x.bucket === 'day' && h('div', { class: 'more' }, h('input', { type: 'date', 'aria-label': 'Day', value: x.date, onchange: e => { if (e.target.value) { x.date = e.target.value; draw(); } } }), h('input', { type: 'time', 'aria-label': 'Time', value: x.time || '', onchange: e => x.time = e.target.value || null })),
+      x.bucket === 'repeat' && h('div', { class: 'more rep9' }, h('input', { type: 'date', 'aria-label': 'First day', value: x.date, onchange: e => { if (e.target.value) { x.date = e.target.value; draw(); } } }), h('input', { type: 'time', 'aria-label': 'Time', value: x.time || '', onchange: e => x.time = e.target.value || null }), repeatFields(x, 'so' + i, () => { if (!x.plan) x.bucket = 'day'; draw(); })),
       x.bucket === 'habit' && h('div', { class: 'more' }, dayPicks(x.days, v => { x.days = v; draw(); }))))),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: () => {
       const l = items.filter(x => x.text.trim()); ui.drafts.dump = ''; close();
-      undoable(`${plural(l.length, 'thought')} put away.`, () => l.forEach(x => { const text = x.text.trim();
-        if (x.bucket === 'goal') S.goals.push({ id: uid(), name: text.slice(0, 160), area: guessArea(text), year: ui.goalYear, why: '', done: false, steps: [] });
-        else if (x.bucket === 'habit') S.habits.push({ id: uid(), name: text.slice(0, 80), days: x.days, from: today(), until: null });
-        else S.tasks.push({ id: uid(), text, date: x.bucket === 'day' ? x.date : null, time: x.bucket === 'day' ? x.time : null, dur: 60, done: false, top: false, step: null }); }));
+      undoable(`${plural(l.length, 'thought')} put away.`, () => l.forEach(putAway));
       Scene.burst(innerWidth / 2, innerHeight / 2, 40);
     } }, `Add ${plural(items.length, 'thought')}`))];
   }, 'wide');
@@ -382,14 +399,15 @@ function guessArea(t) {
 }
 const IDEAS = ['Read before bed', 'Move for 30 minutes', 'Meditate', 'Write in my journal', 'No phone after 10', 'Learn something new', 'Tidy for 10 minutes', 'Plan tomorrow'];
 function habitDialog() {
-  let val = '';
+  let val = '', gone = null;
   dialog('Your habits', (close, draw) => {
     const live = liveHabits(), addH = n => { S.habits.push({ id: uid(), name: n.slice(0, 80), days: [0, 1, 2, 3, 4, 5, 6], from: today(), until: null }); hideUndo(); save(); render(); draw(); };
     const ideas = IDEAS.filter(i => !live.some(x => x.name === i));
-    return [live.length > 0 && h('ul', { class: 'sorted habits' }, live.map(x => h('li', {}, h('input', { value: x.name, 'aria-label': 'Habit name', maxlength: 80, onchange: e => { x.name = e.target.value.trim() || x.name; e.target.value = x.name; save(); render(); } }), iconBtn('trash', 'Remove ' + x.name, () => {
+    return [live.length > 0 && h('ul', { class: 'sorted habits' }, live.map(x => h('li', {}, h('input', { value: x.name, 'aria-label': 'Habit name', maxlength: 80, onchange: e => { x.name = e.target.value.trim() || x.name; e.target.value = x.name; save(); render(); } }), iconBtn('trash', 'Remove ' + x.name, () => { gone = { x, at: S.habits.indexOf(x) };
       // Past days keep their stars; the habit just stops from today.
       if (x.from >= today() && !Object.values(S.days).some(d => d.habits[x.id])) S.habits = S.habits.filter(y => y !== x); else x.until = today();
       hideUndo(); save(); render(); draw(); }), h('div', { class: 'more' }, dayPicks(x.days, v => { x.days = v; save(); render(); draw(); }))))),
+    gone && h('p', { class: 'undone', role: 'status' }, `“${gone.x.name}” removed. The days you kept it stay in your year.`, h('button', { type: 'button', class: 'mini', id: 'hb-undo', onclick: () => { const { x, at } = gone; gone = null; const cur = S.habits.find(y => y.id === x.id); if (cur) cur.until = null; else S.habits.splice(at, 0, x); save(); render(); draw(); } }, 'Undo')),
     h('form', { class: 'add', onsubmit: e => { e.preventDefault(); if (val.trim()) { const v = val.trim(); val = ''; addH(v); $('#newhabit').focus(); } } }, h('input', { id: 'newhabit', 'aria-label': 'New habit', placeholder: 'A new habit', maxlength: 80, value: val, oninput: e => val = e.target.value }), h('button', { class: 'ib', 'aria-label': 'Add habit' }, icon('plus'))),
     ideas.length > 0 && h('div', { class: 'chips' }, ideas.map(i => h('button', { type: 'button', onclick: () => addH(i) }, i))),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'main', onclick: close }, 'Done'))];
@@ -433,7 +451,7 @@ function viewWeek() {
       h('div', { class: 'hours', 'aria-hidden': 'true' }, Array.from({ length: 23 }, (_, i) => h('span', { style: `top:${(i + 1) * HOUR}px` }, new Date(2000, 0, 1, i + 1).toLocaleTimeString([], { hour: 'numeric' })))),
       days.map(k => { const l = tasksOn(k).filter(t => t.time).sort(byTime), L = lanes(l); return h('div', { class: 'daycol' + (k === now ? ' is-now' : ''), 'data-drop': 'grid', 'data-date': k, style: `height:${24 * HOUR}px`, onclick: e => { if (e.target !== e.currentTarget) return; const y = e.clientY - e.currentTarget.getBoundingClientRect().top; newTask({ date: k, time: hhmm(clamp(Math.floor(y / HOUR * 2) * 30, 0, 1410)) }); } },
         l.map(t => { const { c, n } = L.get(t.id), a = mins(t.time); return chip(t, `top:${a / 60 * HOUR + 1}px;height:${Math.max(22, Math.min(t.dur, 1440 - a) / 60 * HOUR - 2)}px;left:calc(${c / n * 100}% + 2px);width:calc(${100 / n}% - 4px)`); }),
-        k === now && h('i', { class: 'nowline', style: `top:${(n0.getHours() * 60 + n0.getMinutes()) / 60 * HOUR}px` })); })))),
+        k === key(n0) && h('i', { class: 'nowline', style: `top:${(n0.getHours() * 60 + n0.getMinutes()) / 60 * HOUR}px` })); })))),
     h('section', { class: 'card stats' }, [[wt.length ? `${wt.filter(t => t.done).length} of ${wt.length}` : '0', 'tasks done'], [hn ? Math.round(hd / hn * 100) + '%' : 'None', 'of habits kept'], [sl.length ? hours(Math.round(sl.reduce((a, b) => a + b, 0) / sl.length * 4) / 4) : 'None', 'sleep a night'], [hours(Math.round(fo) / 60), 'of deep focus']].map(([a, b]) => h('p', {}, h('b', {}, a), h('span', {}, b))))];
 }
 
@@ -470,7 +488,7 @@ function viewGoals() {
       !p.done && (t ? h('small', {}, t.date === today() ? 'Today' : t.date ? fmt(t.date, { month: 'short', day: 'numeric' }) : 'Any day') : h('button', { type: 'button', class: 'mini', onclick: () => { commit(() => S.tasks.push({ id: uid(), text: p.text, date: today(), time: null, dur: 60, done: false, top: false, step: p.id })); toast('Added to today.'); } }, 'Do today')),
       iconBtn('x', 'Remove step ' + p.text, () => undoable('Step removed.', () => g.steps = g.steps.filter(q => q !== p)))); })),
     addForm('step-' + g.id, 'Add a step', g.steps.length ? 'Next small step' : 'What is the first small step?', v => commit(() => g.steps.push({ id: uid(), text: v.slice(0, 200), done: false }))))); };
-  return [h('div', { class: 'head' }, h('h1', {}, y + ' goals'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous year', () => { ui.goalYear--; ui.season = null; render(); }, { id: 'gy1' }), iconBtn('right', 'Next year', () => { ui.goalYear++; ui.season = null; render(); }, { id: 'gy2' })), h('button', { type: 'button', class: 'main', id: 'new-goal', onclick: add1 }, 'New goal')), seasonCard(y),
+  return [h('div', { class: 'head' }, h('h1', {}, y + ' goals'), h('div', { class: 'datebar' }, iconBtn('left', 'Previous year', () => { ui.goalYear--; ui.season = null; render(); }, { id: 'gy1' }), iconBtn('right', 'Next year', () => { ui.goalYear++; ui.season = null; render(); }, { id: 'gy2' })), h('button', { type: 'button', class: 'main', id: 'new-goal', onclick: add1 }, 'New goal')), carryCard(y), seasonCard(y),
     h('div', { class: 'goalcols' }, h('div', { class: 'col' }, gs.length ? gs.map(goalCard) : h('section', { class: 'card empty' }, flower({ steps: [], done: true }), h('h2', {}, 'Plant your first goal'), h('p', { class: 'hint' }, 'Every goal is a flower. Each small step you finish opens a petal.'), h('button', { type: 'button', class: 'main', onclick: add1 }, 'New goal'))), h('div', { class: 'col' }, wheel(), shown('bingo') && bingoCard())), shown('vision') && visionBoard(), shown('map') && mapCard()];
 }
 
@@ -482,7 +500,7 @@ function chime() { try { audio ||= new AudioContext(); audio.resume(); [523.25, 
 function credit(min, k = today()) { if (min >= 1) { const d = day(k); d.focus = (d.focus || 0) + Math.round(min); } }
 function finish() {
   const at = T().ends, rest = T().rest, len = T().len, fresh = Date.now() - at < 60000;
-  S.timer = { ...T(), ends: null, left: null, rest: false }; if (!rest) credit(len, key(new Date(at)));
+  S.timer = { ...T(), ends: null, left: null, rest: false }; if (!rest) credit(len, dayOf(at));
   save(); if (!dragging) render(); if (fresh) chime(); toast(rest ? 'Your rest is over.' : `The moon is full. ${len} minutes of focus kept.`, rest ? null : ['Rest 5 minutes', () => { S.timer = { ...T(), rest: true, left: null, ends: Date.now() + 300000 }; save(); render(); }], 20000);
   if (!rest && fresh) for (let i = 0; i < 5; i++) Scene.burst(innerWidth * (.3 + i * .1), innerHeight * .4, 14);
 }
@@ -549,9 +567,9 @@ function viewSettings() {
   const num = (f, l, max, step = 1) => field(l, h('input', { type: 'number', id: 'tg-' + f, min: 0, max, step, value: S.targets[f], onchange: e => { const v = parseFloat(e.target.value); commit(() => S.targets[f] = Number.isFinite(v) ? clamp(v, 0, max) : S.targets[f]); } }));
   const tab = ui.set ||= 'look', part = {
     look: () => [card('Theme', { class: 'span' }, themePick(S.theme, k => changeTheme(k, () => { save(); render(); })), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'motion', checked: S.motion, onchange: e => { S.motion = e.target.checked; save(); applyTheme(); } }), h('span', {}, 'Moving lights and sparkles'))), monthThemes(), palPick(), placeCard()],
-    you: () => [card('You', {}, field('Your name', h('input', { id: 'name', value: S.name, maxlength: 40, autocomplete: 'given-name', onchange: e => { S.name = e.target.value.trim(); save(); } })), h('p', { class: 'hint' }, plural(liveHabits().length, 'habit') + ' in your planner'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'set-habits', onclick: habitDialog }, 'Edit habits'))), card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, field('Water, litres', h('input', { type: 'number', id: 'tg-water', min: 0, max: 10, step: .25, value: S.targets.water / 1000, onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) commit(() => { const ml = clamp(Math.round(v * 1000), 0, 10000); S.targets.water = ml < 50 ? 0 : ml; }); } })), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))), calendarCard()],
+    you: () => [card('You', {}, field('Your name', h('input', { id: 'name', value: S.name, maxlength: 40, autocomplete: 'given-name', onchange: e => { S.name = e.target.value.trim(); save(); } })), h('p', { class: 'hint' }, plural(liveHabits().length, 'habit') + ' in your planner'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', id: 'set-habits', onclick: habitDialog }, 'Edit habits')), turnField()), card('Daily aims', {}, h('p', { class: 'hint' }, 'Set one to 0 to hide it.'), h('div', { class: 'grid2' }, field('Water, litres', h('input', { type: 'number', id: 'tg-water', min: 0, max: 10, step: .25, value: S.targets.water / 1000, onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) commit(() => { const ml = clamp(Math.round(v * 1000), 0, 10000); S.targets.water = ml < 50 ? 0 : ml; }); } })), num('sleep', 'Sleep, hours', 14, .5), num('move', 'Movement, minutes', 600, 5), num('read', 'Reading, pages', 500))), calendarCard()],
     show: () => [card('What to show', { class: 'span showc' }, h('p', { class: 'hint' }, 'Hiding something keeps what you saved in it.'), h('div', { class: 'toggles' }, Object.entries(EXTRAS).map(([k, n]) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'sh-' + k, checked: shown(k), onchange: e => { const v = e.target.checked; commit(() => S.show[k] = v); pop('sh-' + k); } }), h('span', {}, n)))))],
-    keep: () => [backupCard(), lockCard(), installEvt && card('Install', {}, h('p', {}, 'Give the planner its own icon and window.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => { installEvt.prompt(); installEvt = null; } }, 'Install app'))), card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); folder = null; Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); localStorage.removeItem(TAIL); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything')))]
+    keep: () => [backupCard(), lockCard(), installEvt && card('Install', {}, h('p', {}, 'Give the planner its own icon and window.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => { installEvt.prompt(); installEvt = null; } }, 'Install app'))), card('Start again', {}, h('p', {}, 'Erases every task, goal, habit, picture and day.'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => confirmDialog('Erase everything?', 'This cannot be undone. Download a backup first if you may want any of it.', 'Erase everything', () => { S = normalise({ theme: S.theme, motion: S.motion }); PICS.clear(); folder = null; Vault.run('readwrite', o => o.clear()).catch(() => { }); try { localStorage.removeItem(KEY + '-damaged'); localStorage.removeItem(TAIL); localStorage.removeItem(DRAFTS); } catch (_) { } ui.drafts = {}; ui.from = {}; save(); go('today'); welcome(); }) }, 'Erase everything')))]
   };
   const tabs = choice('st', [['look', 'Look'], ['you', 'You and your aims'], ['show', 'Sections'], ['keep', 'Backup and privacy']], tab, v => { ui.set = v; ui.enter = true; render(); }, 'Settings'); tabs.classList.add('settabs');
   return [h('div', { class: 'head' }, h('h1', {}, 'Settings')), tabs, h('div', { class: 'setcols' }, part[tab]())];
@@ -571,12 +589,12 @@ function welcome() {
 
 /* ---------- begin ---------- */
 (async () => {
-await loadAll(); await loadFolder();
+await loadAll(); await loadFolder(); bringDrafts(); Object.assign(ui, { day: today(), week: monday(today()), pick: today(), seen: today(), year: +today().slice(0, 4), goalYear: goalYear() });
 const before = S.theme; if (followMonth()) { save(); if (S.started) sayMonth(before); }
-Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); const shut = !!S.lock && !locked; if (shut) lockNow(() => { if (S.intro) opening(); }); render();
+Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); const shut = !!S.lock && !locked; if (shut) lockNow(() => { if (S.intro && !refreshed()) opening(); }); render();
 if (loadWarning) toast(loadWarning, null, 20000);
-if (locked || shut); else if (!S.started) welcome(); else if (S.intro) opening();
-ticker = setInterval(tick, 250); tick(); ui.enter = true; render();
+if (locked || shut); else if (!S.started) welcome(); else if (S.intro && !refreshed()) opening();
+ticker = setInterval(tick, 250); tick(); ui.enter = true; render(); samePage();
 setInterval(() => { const n = today(), typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''); if (n !== ui.seen) { ui.quote = null; const old = S.theme; if (followMonth()) { save(); applyTheme(); sayMonth(old); } if (ui.day === ui.seen) ui.day = n; if (ui.week === monday(ui.seen)) ui.week = monday(n); ui.seen = n; if (!dragging) render(); } else if (!typing && !dragging && !$('dialog') && ['today', 'week', 'care', 'nook'].includes(ui.view) && !ui.breath) render(); }, 60000);
 addEventListener('storage', e => { if ((e.key === KEY || e.key === BIG || e.key === TAIL) && e.newValue) loadAll().then(() => { hideUndo(); applyTheme(); if (!dragging) render(); }); });   // another window changed it
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyTheme);

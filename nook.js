@@ -153,10 +153,10 @@ function dragMoon(svg, needle, arc) {
 
 /* ---------- add anything ---------- */
 function quickAdd() {
-  if ($('dialog')) return; let v = ''; const say = u => u.bucket === 'habit' ? `A habit, ${u.days.length === 7 ? 'every day' : u.days.map(i => DAYS[i]).join(', ')}` : u.bucket === 'goal' ? `A goal for ${ui.goalYear}` : u.date ? (u.date === today() ? 'Today' : longDate(u.date)) + (u.time ? ` at ${clock(u.time)}` : '') : 'Any day this week';
+  if ($('dialog')) return; let v = ''; const say = u => u.bucket === 'repeat' ? `${saysRepeat(u.plan, u.date)}${u.time ? ` at ${clock(u.time)}` : ''}, from ${u.date === today() ? 'today' : longDate(u.date)}` : u.bucket === 'habit' ? `A habit, ${u.days.length === 7 ? 'every day' : u.days.map(i => DAYS[i]).join(', ')}` : u.bucket === 'goal' ? `A goal for ${ui.goalYear}` : u.date ? (u.date === today() ? 'Today' : longDate(u.date)) + (u.time ? ` at ${clock(u.time)}` : '') : 'Any day this week';
   dialog('Add anything', close => h('form', { onsubmit: e => {
     e.preventDefault(); if (!v.trim()) return $('#qa').focus(); const u = understand(v); close();
-    undoable(`${u.text}: ${say(u)}.`, () => { if (u.bucket === 'habit') S.habits.push({ id: uid(), name: u.text.slice(0, 80), days: u.days, from: today(), until: null }); else if (u.bucket === 'goal') S.goals.push({ id: uid(), name: u.text.slice(0, 160), area: guessArea(u.text), year: ui.goalYear, why: '', done: false, steps: [] }); else S.tasks.push({ id: uid(), text: u.text.slice(0, 400), date: u.date, time: u.time, dur: 60, done: false, top: false, step: null, cal: null }); }); Scene.burst(innerWidth / 2, innerHeight / 2, 24);
+    undoable(`${u.text}: ${say(u)}.`, () => putAway(u)); Scene.burst(innerWidth / 2, innerHeight / 2, 24);
   } }, h('input', { id: 'qa', maxlength: 400, autocomplete: 'off', placeholder: 'Dentist Tuesday 9am', 'aria-label': 'What to add', oninput: e => { v = e.target.value; const u = v.trim() && understand(v); $('#qp').replaceChildren(...(u ? [h('b', {}, u.text), h('span', {}, say(u))] : [h('span', {}, 'Write it the way you would say it.')])); } }), h('div', { id: 'qp', class: 'qp', 'aria-live': 'polite' }, h('span', {}, 'Write it the way you would say it.')), h('div', { class: 'row end' }, h('button', { class: 'main' }, 'Add it'))), 'quick');
   $('#qa').focus();
 }
@@ -221,15 +221,38 @@ function trophyCard() { const got = S.got || [], n = Object.keys(TROPHIES).filte
 
 /* ---------- a quiet minute: breathing, resting your eyes, soft sounds ---------- */
 let AC, noiseBuf, sound = null;
-function quietNoise() { if (noiseBuf) return noiseBuf; noiseBuf = AC.createBuffer(1, AC.sampleRate * 5, AC.sampleRate); const d = noiseBuf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = (b + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.4; } const n = 4000; for (let i = 0; i < n; i++) d[d.length - n + i] = d[d.length - n + i] * (1 - i / n) + d[i] * (i / n); return noiseBuf; }
+// Every sound is a long recording made here once. Its end melts into its beginning, so the loop has no seam to hear.
+function seamless(secs, level, chans, make) {
+  const R = AC.sampleRate, L = Math.round(secs * R), X = Math.round(1.5 * R), buf = AC.createBuffer(chans, L, R), raw = Array.from({ length: chans }, () => new Float32Array(L + X)); make(raw, R, L + X);
+  let sum = 0; for (const d of raw) for (let i = 0; i < d.length; i += 7) sum += d[i] * d[i]; const k = level / Math.sqrt(sum / (chans * (L + X) / 7) || 1);
+  raw.forEach((d, c) => { const o = buf.getChannelData(c); for (let i = 0; i < L; i++) { const v = i < X ? d[i] * Math.sin(i / X * Math.PI / 2) + d[L + i] * Math.cos(i / X * Math.PI / 2) : d[i]; o[i] = Math.tanh(v * k); } }); return buf;
+}
+const grain = () => Math.random() * 2 - 1;
+function quietNoise() { return noiseBuf ||= seamless(12, .22, 1, ([d]) => { let b = 0; for (let i = 0; i < d.length; i++) d[i] = b = (b + .02 * grain()) / 1.02; }); }
+const RECORDED = {
+  // Soft steady rain with small separate drops, a little different in each ear.
+  rain: () => seamless(20, .13, 2, (ch, R, n) => {
+    const lp = 1 - Math.exp(-2 * Math.PI * 4200 / R), hp = 1 - Math.exp(-2 * Math.PI * 260 / R);
+    ch.forEach((d, c) => { let a = 0, b = 0, e = 0, x = 0, y = 0, z = 0; for (let i = 0; i < n; i++) { const w = grain(); a = .99765 * a + w * .099046; b = .963 * b + w * .2965164; e = .57 * e + w * 1.0526913; const p = (a + b + e + w * .1848) * .2; x += lp * (p - x); y += lp * (x - y); z += hp * (y - z); d[i] = (y - z) * (1 + .1 * Math.sin(i / R * .9 + c) + .07 * Math.sin(i / R * .37)); } });
+    for (let q = 0; q < n / R * 45; q++) { const at = Math.floor(Math.random() * n), f = 700 + Math.random() ** 2 * 2600, tau = (.004 + Math.random() * .008) * R, v = .015 + Math.random() ** 5 * .22, pan = Math.random(), m = Math.min(n - at, Math.floor(tau * 5)), rise = .0015 * R; for (let i = 0; i < m; i++) { const u = v * Math.min(1, i / rise) * Math.exp(-i / tau) * Math.sin(2 * Math.PI * f * (1 + i / R * 4) * i / R); ch[0][at + i] += u * (1 - pan); ch[1][at + i] += u * pan; } }
+  }),
+  // A low, breathing fire with light crackles that come in little flurries.
+  fire: () => seamless(24, .1, 2, (ch, R, n) => {
+    const lp = 1 - Math.exp(-2 * Math.PI * 240 / R), hp = 1 - Math.exp(-2 * Math.PI * 45 / R), air = 1 - Math.exp(-2 * Math.PI * 1100 / R);
+    ch.forEach((d, c) => { let b = 0, x = 0, z = 0, h = 0; for (let i = 0; i < n; i++) { const w = grain(), s = i / R; b = (b + .02 * w) / 1.02; x += lp * (b - x); z += hp * (x - z); h += air * (w - h); d[i] = (x - z) * 2.6 * (1 + .28 * Math.sin(s * 1.7 + c * .4) + .2 * Math.sin(s * .61)) + h * .012 * (1 + .4 * Math.sin(s * .8)); } });
+    const snap = (at, v, f, tau, pan) => { const w = 2 * Math.PI * f / R, q = .965, a1 = 2 * q * Math.cos(w), a2 = q * q, m = Math.min(n - at, Math.floor(tau * 7)); let y1 = 0, y2 = 0; for (let i = 0; i < m; i++) { const y = grain() * Math.exp(-i / tau) * Math.min(1, i / 24) * .12 + a1 * y1 - a2 * y2; y2 = y1; y1 = y; const e = y * v * Math.min(1, (m - i) / 60); ch[0][at + i] += e * (1 - pan); ch[1][at + i] += e * pan; } };
+    for (let s = .2; s < n / R;) { const many = Math.random() < .22 ? 3 + Math.floor(Math.random() * 6) : 1, pan = .25 + Math.random() * .5; for (let q = 0, o = 0; q < many; q++, o += .015 + Math.random() * .07) { const at = Math.floor((s + o) * R); if (at < n) snap(at, .07 + Math.random() ** 3 * .36, 900 + Math.random() * 2600, (.002 + Math.random() * .006) * R, pan); } if (Math.random() < .08) snap(Math.floor(s * R), .32, 320 + Math.random() * 260, .014 * R, pan); s += .06 - Math.log(1 - Math.random()) * .3; }
+  })
+};
+const recorded = {};
 const SOUNDS = { rain: 'Rain', fire: 'Fireside', sea: 'Waves', wind: 'Winter wind', bells: 'Bells' };
 function playSound(k) {
-  if (sound) { const o = sound; sound = null; clearInterval(o.timer); o.out.gain.setTargetAtTime(0, AC.currentTime, .3); setTimeout(() => { o.nodes.forEach(n => { try { n.stop(); } catch (_) { } }); o.out.disconnect(); }, 1600); if (o.k === k) return render(); }
-  try { AC ||= new AudioContext(); AC.resume(); } catch (_) { return toast('This browser cannot play sounds.'); }
+  if (sound) { const o = sound; sound = null; clearInterval(o.timer); o.out.gain.setTargetAtTime(0, AC.currentTime, .22); setTimeout(() => { o.nodes.forEach(n => { try { n.stop(); } catch (_) { } }); o.out.disconnect(); }, 1600); if (o.k === k) return render(); }
+  try { AC ||= new AudioContext({ latencyHint: 'playback' }); AC.resume(); } catch (_) { return toast('This browser cannot play sounds.'); }
   const out = AC.createGain(), nodes = []; out.gain.value = 0; out.connect(AC.destination); out.gain.setTargetAtTime(.5, AC.currentTime, .8);
   const hiss = (type, f, vol, rate = 1) => { const n = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = quietNoise(); n.loop = true; n.playbackRate.value = rate; q.type = type; q.frequency.value = f; g.gain.value = vol; n.connect(q).connect(g).connect(out); n.start(); nodes.push(n); return { q, g }; }, swell = (param, hz, depth) => { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g).connect(param); o.start(); nodes.push(o); };
-  let timer; if (k === 'rain') { hiss('highpass', 900, 2.4, 2.2); hiss('lowpass', 500, .3); } if (k === 'sea') { const w = hiss('lowpass', 700, .7, 1.4); swell(w.g.gain, .11, .5); swell(w.q.frequency, .11, 420); } if (k === 'wind') { const w = hiss('bandpass', 420, 1.5); w.q.Q.value = 2.5; swell(w.q.frequency, .07, 210); swell(w.g.gain, .13, .6); }
-  if (k === 'fire') { hiss('lowpass', 260, 1.1); timer = setInterval(() => { for (let i = 0; i < 1 + Math.random() * 3; i++) { const n = AC.createBufferSource(), g = AC.createGain(), q = AC.createBiquadFilter(), t = AC.currentTime + Math.random() * .3; n.buffer = quietNoise(); n.playbackRate.value = 4 + Math.random() * 5; q.type = 'highpass'; q.frequency.value = 1400; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1 + Math.random() * 3, t + .002); g.gain.exponentialRampToValueAtTime(.001, t + .05); n.connect(q).connect(g).connect(out); n.start(t, Math.random() * 4, .07); } }, 260); }
+  let timer; if (RECORDED[k]) { const n = AC.createBufferSource(); n.buffer = recorded[k] ||= RECORDED[k](); n.loop = true; n.connect(out); n.start(); nodes.push(n); }
+  if (k === 'sea') { const w = hiss('lowpass', 700, .7, 1.4); swell(w.g.gain, .11, .5); swell(w.q.frequency, .11, 420); } if (k === 'wind') { const w = hiss('bandpass', 420, 1.5); w.q.Q.value = 2.5; swell(w.q.frequency, .07, 210); swell(w.g.gain, .13, .6); }
   if (k === 'bells') timer = setInterval(() => { if (Math.random() < .3) return; const f = [523.25, 587.33, 659.25, 783.99, 880, 1046.5][Math.floor(Math.random() * 6)], t = AC.currentTime; for (const [m, v] of [[1, .16], [2.76, .05], [5.4, .02]]) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + 3.4 / m ** .4); o.connect(g).connect(out); o.start(t); o.stop(t + 3.6); } }, 900);
   sound = { k, out, nodes, timer }; render();
 }
@@ -322,7 +345,7 @@ function readCalendar(text, name) {
 }
 function calendarCard() {
   const src = [...new Set(S.tasks.filter(t => t.cal).map(t => t.cal))];
-  return card('Calendar', {}, h('p', {}, 'Bring in events from Google, Apple or Outlook with a calendar file, ending in .ics. Bring in a newer file from the same calendar to refresh it.'), src.map(c => h('div', { class: 'row between' }, h('span', { class: 'tx' }, `${c.slice(4)}, ${plural(S.tasks.filter(t => t.cal === c).length, 'event')}`), h('button', { type: 'button', class: 'mini', onclick: () => undoable('Calendar removed.', () => S.tasks = S.tasks.filter(t => t.cal !== c)) }, 'Remove'))), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => $('#ics').click() }, 'Bring in a calendar'), h('button', { type: 'button', class: 'quiet', id: 'icsout', onclick: sendCalendar }, 'Save my tasks as a calendar file')),
+  return card('Calendar', {}, h('p', {}, 'Bring in events from Google, Apple or Outlook with a calendar file, ending in .ics. Bring in a newer file from the same calendar to refresh it. A file of your own tasks holds repeating ones for the next six weeks.'), src.map(c => h('div', { class: 'row between' }, h('span', { class: 'tx' }, `${c.slice(4)}, ${plural(S.tasks.filter(t => t.cal === c).length, 'event')}`), h('button', { type: 'button', class: 'mini', onclick: () => undoable('Calendar removed.', () => S.tasks = S.tasks.filter(t => t.cal !== c)) }, 'Remove'))), h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', onclick: () => $('#ics').click() }, 'Bring in a calendar'), h('button', { type: 'button', class: 'quiet', id: 'icsout', onclick: sendCalendar }, 'Save my tasks as a calendar file')),
     h('input', { type: 'file', id: 'ics', hidden: true, accept: '.ics,text/calendar', 'aria-label': 'Calendar file', onchange: async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const { src: c, out } = readCalendar(await f.text(), f.name.replace(/\.ics$/i, '')); if (!out.length) return toast('That calendar has no events in the coming year.'); undoable(`${plural(out.length, 'event')} brought in from ${c.slice(4)}.`, () => S.tasks = S.tasks.filter(t => t.cal !== c).concat(out)); } catch (_) { toast('That is not a calendar file. Choose one ending in .ics.'); } } }));
 }
 function calendarText() {

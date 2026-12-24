@@ -8,7 +8,7 @@ function pagesSaved(o, { str, arr, id }) {
   return { months: m, mt: { on: q.on !== false, map: MONTHWORLDS.map((d, i) => Object.hasOwn(THEMES, q.map?.[i]) ? q.map[i] : d), hold: /^\d{4}-\d\d$/.test(q.hold) ? q.hold : '' } };
 }
 // Fields added to every goal: the seasons it grows in (1 to 4) and its picture from the vision board.
-const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.filter(n => [1, 2, 3, 4].includes(n)))].sort() : [], pic: x.pic ? str(x.pic, 40) : null });
+const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.filter(n => [1, 2, 3, 4].includes(n)))].sort() : [], pic: x.pic ? str(x.pic, 40) : null, ...(x.rest === true ? { rest: true } : {}) });
 
 /* ---------- Home ---------- */
 function viewHome() {
@@ -17,7 +17,7 @@ function viewHome() {
 }
 
 /* ---------- morning, day and evening ---------- */
-const partNow = (hr = new Date().getHours()) => hr >= 4 && hr < 11 ? 'am' : hr >= 19 || hr < 4 ? 'pm' : 'day';
+const partNow = (hr = new Date().getHours()) => hr >= 19 || hr < S.turn ? 'pm' : hr < 11 ? 'am' : 'day';
 // The view follows the clock until you choose one; your choice lasts until tomorrow.
 const partOf = () => ui.day !== today() ? 'day' : ui.part?.day === today() ? ui.part.v : partNow();
 const partPick = () => { const b = choice('pt', [['am', 'Morning'], ['day', 'Day'], ['pm', 'Evening']], partOf(), v => { ui.part = { day: today(), v }; ui.enter = true; render(); }, 'Part of the day'); b.classList.add('partseg'); return b; };
@@ -29,11 +29,15 @@ function tomorrowCard() {
   const t = add(today(), 1), l = tasksOn(t), tops = l.filter(x => x.top), n = l.length - tops.length;
   return card('Tomorrow', {}, h('p', { class: 'hint' }, 'What matters most tomorrow?'), h('ul', { class: 'list tops' }, tops.map(x => taskRow(x))), tops.length < 3 && addForm('addtom', 'Add a top task for tomorrow', tops.length ? 'And then?' : 'One clear thing', v => addTask(v, t, { top: true })), n > 0 && h('p', { class: 'hint' }, `${plural(n, 'other task')} already waiting.`));
 }
-function closeCard() {
-  const now = today(), left = tasksOn(now).filter(t => !t.done && !t.cal), done = tasksOn(now).filter(t => t.done && !t.cal).length, later = l => l.forEach(t => { t.date = add(now, 1); t.top = false; });
-  return card('Close the day', {}, h('p', { class: 'hint' }, done ? `${plural(done, 'task')} done today.` : left.length ? 'Whatever is left can wait.' : 'Nothing left open. Rest well.'),
-    left.length > 0 && h('ul', { class: 'list' }, left.map(t => h('li', { class: 'task' }, h('label', {}, h('input', { type: 'checkbox', id: 'cl-' + t.id, onchange: e => { sparkle(e); commit(() => setTaskDone(t, true)); } }), h('span', { class: 'tx' }, t.text)), h('button', { type: 'button', class: 'mini', onclick: () => undoable('Moved to tomorrow.', () => later([t])) }, 'Tomorrow')))),
-    left.length > 1 && h('div', { class: 'row end' }, h('button', { type: 'button', class: 'mini', onclick: () => undoable(`${plural(left.length, 'task')} moved to tomorrow.`, () => later(left)) }, 'Move all to tomorrow')));
+function closeCard(late = []) {
+  const now = today(), next = add(now, 1), back = new Set(S.tasks.filter(t => t.rep && t.date === next).map(t => t.rep)), left = tasksOn(now).filter(t => !t.done && !t.cal).sort(byTime), done = tasksOn(now).filter(t => t.done && !t.cal).length, can = l => l.filter(t => !back.has(t.rep)), later = l => l.forEach(t => { t.date = next; t.top = false; });
+  const row = (t, old) => h('li', { class: 'task' }, h('label', {}, h('input', { type: 'checkbox', id: 'cl-' + t.id, onchange: e => { sparkle(e); commit(() => setTaskDone(t, true)); } }), h('span', { class: 'tx' }, t.text)), old && h('small', {}, fmt(t.date, { month: 'short', day: 'numeric' })), back.has(t.rep) ? h('small', {}, 'Back tomorrow') : h('button', { type: 'button', class: 'mini', onclick: () => undoable('Moved to tomorrow.', () => later([t])) }, 'Tomorrow'));
+  const all = [...can(left), ...can(late)];
+  return card('Close the day', {}, h('p', { class: 'hint' }, (lateNow() ? `It is past midnight, and this still counts as ${fmt(now, { weekday: 'long' })}. ` : '') + (done ? `${plural(done, 'task')} done today.` : left.length ? 'Whatever is left can wait.' : late.length ? 'Nothing left from today.' : 'Nothing left open. Rest well.')),
+    left.length > 0 && h('ul', { class: 'list' }, left.map(t => row(t))),
+    late.length > 0 && [h('div', { class: 'sub' }, h('h3', {}, 'Left from earlier days')), h('ul', { class: 'list' }, late.slice(0, 5).map(t => row(t, true))), late.length > 5 && h('p', { class: 'hint' }, `And ${late.length - 5} more.`)],
+    addForm('addtask', 'Add a task for today', 'Something else for today?', v => addTask(v, now)),
+    all.length > 1 && h('div', { class: 'row end' }, h('button', { type: 'button', class: 'mini', onclick: () => undoable(`${plural(all.length, 'task')} moved to tomorrow.`, () => later(all)) }, 'Move all to tomorrow')));
 }
 
 /* ---------- goals that reach the week ---------- */

@@ -13,6 +13,9 @@ Download the folder and open `index.html` in Edge or Chrome. There is nothing to
 - **Memory jars:** the pencil renames jars or adds more.
 - **Water:** "Sizes" on the water card sets your own glass and bottles. It adds up your litres for the day.
 - **Today:** a morning, day or evening view, chosen by the clock. Tap to change it.
+- **Repeating tasks:** write "gym every monday 7am" or "rent on the 1st of every month", or choose Repeat on any task.
+- **Search:** press the magnifier, / or Ctrl K. On a phone it is under More.
+- **Late nights:** until 4 am you are still on the day before. Change that hour in Settings.
 - **Goals:** pick up to three for each season. The Week page then asks for one small step for each.
 - **Month:** press Month on the Week page for a word, three things to do and a look back.
 - **Settings:** choose which theme each month brings, or keep one all year, set daily aims and hide anything you do not use.

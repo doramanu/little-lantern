@@ -81,7 +81,7 @@ function lockNow(then) {
   const draw = () => { dlg.replaceChildren(h('form', { class: 'lockbox', onsubmit: e => { e.preventDefault(); attempt(); } }, lantern('locklan'), h('h2', { class: 'script' }, planner()),
     h('label', { class: 'field' }, h('span', {}, spare ? 'Your rescue code' : 'Your PIN'), h('input', { id: 'lk', type: spare ? 'text' : 'password', inputmode: spare ? 'text' : 'numeric', maxlength: spare ? 20 : 12, autocomplete: 'off', oninput: e => { val = e.target.value; } })), h('p', { id: 'lk-n', role: 'status' }, note),
     h('button', { class: 'main' }, 'Unlock'), h('button', { type: 'button', class: 'link', onclick: () => { spare = !spare; val = ''; note = ''; draw(); $('#lk').focus(); } }, spare ? 'Use the PIN instead' : 'I forgot my PIN'))); };
-  dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked' }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();
+  dlg = h('dialog', { class: 'lockd', 'aria-label': 'Locked', closedby: 'none', onkeydown: e => { if (e.key === 'Escape') e.preventDefault(); } }); draw(); document.body.append(dlg); dlg.addEventListener('cancel', e => e.preventDefault()); dlg.addEventListener('close', () => { if (ui.locked && dlg.isConnected) { dlg.showModal(); $('#lk')?.focus(); } }); dlg.showModal(); $('#lk').focus();
 }
 function pinDialog() {
   let a = '', b = '', hint = '', away = S.lock?.away ?? 15;
