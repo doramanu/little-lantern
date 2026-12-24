@@ -229,7 +229,7 @@ const backupChip = () => { const c9 = driveChip(); if (c9) return c9; const n = 
 /* ---------- little pictures for a day ---------- */
 const PICS = new Map(), PMAX = 4;
 const picKey = id => 'pic:' + id;
-const allPics = () => [...Object.values(S.days).flatMap(d => [...(d.pics || []).map(p => p.id), ...lockedPics(d)]), ...shelfPics(), ...craftPics(), ...visionPics(), ...spacePics(), ...S.mine.map(t => t.p).filter(Boolean)];
+const allPics = () => [...Object.values(S.days).flatMap(d => [...(d.pics || []).map(p => p.id), ...lockedPics(d)]), ...shelfPics(), ...craftPics(), ...visionPics(), ...spacePics(), ...S.mine.map(t => t.p).filter(Boolean), ...stkPics()];
 async function getPic(id) { if (PICS.has(id)) return PICS.get(id); const v = await Vault.run('readonly', o => o.get(picKey(id))); if (typeof v === 'string') { PICS.set(id, v); if (PICS.size > 160) PICS.delete(PICS.keys().next().value); return v; } return null; }
 function picImg(p, cls) { const im = h('img', { alt: p.note || 'A picture from this day', class: cls || '', draggable: 'false' }); if (PICS.has(p.id)) im.src = PICS.get(p.id); else getPic(p.id).then(v => { if (v) im.src = v; else im.classList.add('gone'); }, () => im.classList.add('gone')); return im; }
 async function shrinkPic(file, max = 1000) { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }), f = Math.min(1, max / Math.max(b.width, b.height)), c = h('canvas', { width: Math.max(1, Math.round(b.width * f)), height: Math.max(1, Math.round(b.height * f)) }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); return c.toDataURL('image/jpeg', .8); }

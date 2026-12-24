@@ -4,13 +4,13 @@
 
 const Steps = (() => {
   // Things that belong to this device or change by themselves are never undone.
-  const SKIP = new Set(['v', 'w9', 'lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'vs', 'va', 'got', 'qseen', 'slim']), SUB = new Set(['days', 'months', 'bk', 'reviews', 'bingo', 'lay', 'show', 'adds']);
+  const SKIP = new Set(['v', 'w9', 'lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'vs', 'va', 'got', 'qseen', 'slim']), SUB = new Set(['days', 'months', 'bk', 'reviews', 'bingo', 'lay', 'show', 'adds', 'stk']);
   const CUT = '\n', LOCKED = /"[\w-]{1,40}\|[A-Za-z0-9+/=]{20,}\|[\w,-]*"/g, sig = v => (v.match(LOCKED) || []).join(), openNow = v => !!v && v.includes('"ag":true'), WHERE = ['view', 'day', 'jday', 'week', 'year', 'goalYear', 'monthly', 'inkDay'];
   let base = null, past = [], next = [], act = 0, heardAct = 0, used = -1, T = 0, typing = null, hideT = 0;
   const flat = () => {
     const m = new Map(); for (const [k, v] of Object.entries(S)) {
       if (SKIP.has(k) || v === undefined) continue;
-      if (SUB.has(k) && v && typeof v === 'object') for (const [q, x] of Object.entries(v)) { if (x !== undefined && !(k === 'adds' && !x.length)) m.set(k + CUT + q, JSON.stringify(x)); }
+      if (SUB.has(k) && v && typeof v === 'object') for (const [q, x] of Object.entries(v)) { if (x !== undefined && !((k === 'adds' || k === 'stk') && !x.length)) m.set(k + CUT + q, JSON.stringify(x)); }
       else if (Array.isArray(v) && v.every(x => x && typeof x.id === 'string')) { m.set(k + CUT + '@', JSON.stringify(v.map(x => x.id))); for (const x of v) m.set(k + CUT + '#' + x.id, JSON.stringify(x)); }
       else m.set(k, JSON.stringify(v));
     } return m;
