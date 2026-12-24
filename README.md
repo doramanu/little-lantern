@@ -4,7 +4,7 @@
 
 ### [Open Little Lantern](https://doramanu.github.io/little-lantern/)
 
-![All 18 themes](docs/themes.webp)
+![Fifteen of the themes](docs/themes.webp)
 
 ## What's inside
 
@@ -26,14 +26,16 @@
 <td align="center" width="50%"><img src="docs/focus.webp" alt="Focus page"><br><b>Focus</b> in Mermaid Lagoon</td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="docs/watchlist.webp" alt="Watchlist"><br><b>Watchlist</b> in Rainy Bookshop</td>
-<td align="center" width="50%"><img src="docs/goals.webp" alt="Goals page"><br><b>Goals</b> in Moon Garden</td>
+<td align="center" colspan="2"><img src="docs/watchlist.webp" alt="Watchlist"><br><b>Watchlist</b> in Rainy Bookshop</td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/goals.webp" alt="Life wheel and bingo on the Goals page"><br><b>Goals</b>, life wheel and bingo in Coastal Morning</td>
 </tr>
 </table>
 
 **On your phone**
 
-![Four themes on a phone](docs/phones.webp)
+![Ink Café, Sunbeam Nook, Coastal Morning and Wishlight on a phone](docs/phones.webp)
 
 ## Use it
 

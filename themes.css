@@ -294,3 +294,5 @@ html[data-theme=noel] .bn:not(.vbn) .ostring path{stroke:#ffe9c4}
 }
 @media(max-width:640px){#main .card>header>.row:has(>span:first-child):has(>button:nth-child(2):last-child){flex-wrap:nowrap}}
 .plink{color:inherit;text-decoration:underline;text-underline-offset:3px}
+/* a finished bingo square stays readable: the words lie over the mark */
+.bcell.on>span{position:relative;z-index:1;opacity:1!important;font-weight:600;--hb:color-mix(in srgb,var(--c,var(--gold)) 30%,var(--solid));text-shadow:0 0 2px var(--hb),0 0 3px var(--hb),0 0 4px var(--hb),0 0 6px var(--hb),0 0 6px var(--hb)}.bcell.on .bmark{opacity:.55}
