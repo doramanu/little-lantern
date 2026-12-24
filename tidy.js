@@ -11,10 +11,10 @@ const SECTS = {
   Home: 'money pots wants shop trips special counts notes', Studio: 'projects work skills', Nook: 'library watch tree songs breathe sketch trophies', Goals: 'yboard season balance bingo vision map', Focus: 'sounds flen', Year: 'ysky yday ysofar ylines gallery heat mhab yback', Everywhere: 'pal fill'
 };
 const cornerOf = k => k.startsWith('c:') && S.corners.find(c => c.id === k.slice(2));
-const boxShown = k => k.startsWith('c:') ? !cornerOf(k)?.off : shown(k), boxName = k => k.startsWith('c:') ? cornerOf(k)?.name || 'Section' : EXTRAS[k];
-const setBox = (k, on) => { const c = cornerOf(k); if (c) { if (on) delete c.off; else c.off = true; } else S.show[k] = on; };
+const boxShown = k => k.startsWith('b:') ? !!addAt(k) : k.startsWith('c:') ? !cornerOf(k)?.off : shown(k), boxName = k => k.startsWith('b:') ? addAt(k) ? blkName(addAt(k)[1]) : 'Section' : k.startsWith('c:') ? cornerOf(k)?.name || 'Section' : EXTRAS[k];
+const setBox = (k, on) => { if (k.startsWith('b:')) { const a = !on && addAt(k); if (a) { S.adds[a[0]] = S.adds[a[0]].filter(x => x !== a[1]); if (a[1].t === 'box') setBox(a[1].k, false); } return; } const c = cornerOf(k); if (c) { if (on) delete c.off; else c.off = true; } else S.show[k] = on; };
 // Every box on a page goes through here, so it knows its name and can be put away.
-function bx(k, make) { if (!boxShown(k)) { (ui.gone ||= []).push(k); return null; } const e = make(); if (e) e.dataset.box = k; return e; }
+function bx(k, make) { if (grab9) { if (!grab9.want.has(k) || grab9.got.get(k)) return null; const e = make(); if (e) grab9.got.set(k, e); return e; } if (movedTo(k)) return null; if (!boxShown(k)) { (ui.gone ||= []).push(k); return null; } const e = make(); if (e) e.dataset.box = k; return e; }
 const nothingCard = () => card('Nothing here', {}, h('p', { class: 'hint' }, 'You put every box on this page away. They are all still there.'), !ui.tidy && h('div', { class: 'row' }, h('button', { type: 'button', class: 'mini', onclick: () => tidyMode(true) }, 'Bring some back')));
 const canTidy = v => v !== 'settings' && v !== 'reset' && !/^[pc]-/.test(v);
 function tidyMode(on) { ui.tidy = on; if (on) { ui.deco = ui.bedit = false; } render(); $(on ? '#tidy-done' : '#tidy-go')?.focus({ preventScroll: true, focusVisible: false }); }
@@ -23,18 +23,18 @@ function tidyMode(on) { ui.tidy = on; if (on) { ui.deco = ui.bedit = false; } re
 function tidyPage(main) {
   main.querySelectorAll('.col').forEach(c => { if (!c.children.length) c.remove(); });
   main.querySelectorAll('.cols:not(.care),.three3,.goalcols,.jcols,.yearcols,.monthtop').forEach(c => { if (c.children.length) c.dataset.n = c.children.length; else c.remove(); });
-  applyLay(main); Flow.lay(main, ui.enter);
+  drawAdds(main); applyLay(main); Flow.lay(main, ui.enter);
   if (!canTidy(ui.view)) { ui.tidy = false; Grid9.all(); return; }
   if (!ui.tidy) {
     const at = main.querySelector('.head') || main.querySelector('.striprow') || main.querySelector('.focus') || main;
     at.append(h('button', { type: 'button', class: 'mini tidygo', id: 'tidy-go', title: 'Move, resize or put away boxes', onclick: () => tidyMode(true) }, icon('edit'), h('span', {}, 'Edit page'))); Grid9.all(); return;
   }
-  const gone = [...new Set(ui.gone || [])];
-  main.prepend(h('div', { class: 'tidybar', role: 'region', 'aria-label': 'Edit this page' }, h('div', { class: 'row between' }, h('p', {}, h('b', {}, 'Edit this page'), h('span', {}, canLay(ui.view) ? 'Drag a box to move it, or press its size to change it. The minus puts it away and keeps everything in it.' : 'Tap the minus to put a box away. Everything you saved in it is kept.')), S.lay[layKey()] && h('button', { type: 'button', class: 'quiet', id: 'tidy-usual', onclick: () => slide(() => undoable('The boxes are back in their usual places.', () => delete S.lay[layKey()])) }, 'Usual places'), h('button', { type: 'button', class: 'main', id: 'tidy-done', onclick: () => tidyMode(false) }, 'Done')),
+  const gone = [...new Set(ui.gone || [])], lays = canLay(ui.view);
+  main.prepend(h('div', { class: 'tidybar', role: 'region', 'aria-label': 'Edit this page' }, h('div', { class: 'row between' }, h('p', {}, h('b', {}, 'Edit this page'), h('span', {}, canLay(ui.view) ? 'Drag a box to move it, or pull its corner to resize it. The arrow sends it to another page, and the minus puts it away with everything in it.' : 'Tap the minus to put a box away. Everything you saved in it is kept.')), h('div', { class: 'row tbar9' }, Steps.pair('td', () => { }), (S.lay[layKey()] || gone.length > 0) && h('button', { type: 'button', class: 'quiet', id: 'tidy-usual', onclick: () => resetPage(gone) }, 'Reset page'), lays && h('button', { type: 'button', class: 'mini', id: 'tidy-add', onclick: addSection }, icon('plus'), 'Add a section'), h('button', { type: 'button', class: 'main', id: 'tidy-done', onclick: () => tidyMode(false) }, 'Done'))),
     gone.length > 0 && h('div', { class: 'chips', role: 'group', 'aria-label': 'Bring a box back' }, gone.map(k => h('button', { type: 'button', id: 'back-' + k, onclick: () => unstow(k) }, icon('plus'), boxName(k))))));
   main.querySelectorAll('[data-box]').forEach((e, i) => {
     const k = e.dataset.box; for (const c of e.children) c.inert = true; e.classList.add('wig'); e.style.setProperty('--wa', Math.min(1.1, Math.max(.22, 170 / (e.offsetWidth || 400))).toFixed(2) + 'deg'); e.style.setProperty('--wd', `-${(i * 137 % 300)}ms`);
-    e.append(h('button', { type: 'button', class: 'offb', id: 'off-' + k, 'aria-label': `Put away ${boxName(k)}`, title: `Put away ${boxName(k)}`, onclick: () => stow(k) }, icon('minus')));
+    e.append(h('button', { type: 'button', class: 'offb', id: 'off-' + k, 'aria-label': `${k.startsWith('b:') ? 'Remove' : 'Put away'} ${boxName(k)}`, title: `${k.startsWith('b:') ? 'Remove' : 'Put away'} ${boxName(k)}`, onclick: () => stow(k) }, icon('minus')));
   });
   layTools(main); Grid9.all();
 }
@@ -48,7 +48,7 @@ async function stow(k) {
   const e = boxAt(k); if (!e || e.dataset.going) return; e.dataset.going = '1';
   if (lively()) try { await e.animate([{ scale: 1, opacity: 1 }, { scale: .55, opacity: 0 }], { duration: 230, easing: 'ease-in', fill: 'forwards' }).finished; } catch (_) { }
   const l = [...document.querySelectorAll('.offb')].map(b => b.id), i = l.indexOf('off-' + k), next = l[i + 1] || l[i - 1] || 'tidy-done';
-  slide(() => undoable(`${boxName(k)} is put away.`, () => setBox(k, false))); document.getElementById(next)?.focus({ preventScroll: true, focusVisible: false });
+  slide(() => undoable(k.startsWith('b:') && addAt(k)?.[1].t !== 'box' ? `${boxName(k)} removed.` : `${boxName(k)} is put away.`, () => setBox(k, false))); document.getElementById(next)?.focus({ preventScroll: true, focusVisible: false });
 }
 function unstow(k) {
   slide(() => commit(() => setBox(k, true))); const e = boxAt(k); if (!e) return toast(`${boxName(k)} is back. It shows up when it has something to say.`);

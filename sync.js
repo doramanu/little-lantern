@@ -6,7 +6,7 @@
 let DRIVE_ID = ['https://doramanu.github.io', 'http://127.0.0.1:4827'].includes(location.origin) ? '746695101458-199q57nqrtsvfomq53gk1eu1pb79jabe.apps.googleusercontent.com' : '';
 let DRIVE_API = 'https://www.googleapis.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // only this app's own hidden folder, never the person's files
-const SYNCV = 4;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
+const SYNCV = 5;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
 const HERE = ['lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'motion'];   // stays on each device
 const canDrive = () => !!DRIVE_ID && /^https?:$/.test(location.protocol) && !!globalThis.crypto?.subtle;
 const oops = (kind, more) => Object.assign(new Error(kind), { kind }, more);
@@ -113,7 +113,7 @@ function sameNames(m, t) {
 }
 function putPlanner(r) {
   const here = JSON.parse(JSON.stringify(Object.fromEntries(HERE.map(k => [k, S[k]])))); const before = S.theme;
-  adopt(S, normalise({ ...r, ...here, started: true })); hideUndo(); save(); $('dialog.welc')?.remove(); if (before !== S.theme || !dragging) { applyTheme(); render(); }
+  Steps.flush(); adopt(S, normalise({ ...r, ...here, started: true })); hideUndo(); save(); Steps.rebase(); $('dialog.welc')?.remove(); if (before !== S.theme || !dragging) { applyTheme(); render(); }
 }
 const PLAN = {
   tidy: s => without(normalise(s)), get: () => without(S),

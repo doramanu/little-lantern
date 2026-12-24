@@ -15,13 +15,13 @@ const goalSaved = (x, { str }) => ({ q: Array.isArray(x.q) ? [...new Set(x.q.fil
 function viewHome() {
   const wall = bx('notes', noteCard);
   const cols = [[bx('money', moneyCard), bx('pots', potCard)], [bx('wants', wantCard), bx('shop', shopCard)], [bx('trips', tripCard), bx('special', specialCard), bx('counts', countCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
-  return [h('div', { class: 'head' }, h('h1', {}, 'Home')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : !wall && nothingCard(), wall];
+  return [h('div', { class: 'head' }, h('h1', {}, 'Home'), !ui.tidy && h('button', { type: 'button', class: 'mini', id: 'home-add', onclick: addSection }, icon('plus'), 'Add a section')), cols.length ? h('div', { class: 'cols care', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c))) : !wall && !S.adds.home?.length && nothingCard(), wall];
 }
 
 /* ---------- morning, day and evening ---------- */
 const partNow = (hr = new Date().getHours()) => hr >= 19 || hr < S.turn ? 'pm' : hr < 11 ? 'am' : 'day';
 // The view follows the clock until you choose one; your choice lasts until tomorrow.
-const partOf = () => ui.day !== today() ? 'day' : ui.part?.day === today() ? ui.part.v : partNow();
+const partOf = () => grab9?.part || (ui.day !== today() ? 'day' : ui.part?.day === today() ? ui.part.v : partNow());
 const partPick = () => { const b = choice('pt', [['am', 'Morning'], ['day', 'Day'], ['pm', 'Evening']], partOf(), v => { ui.part = { day: today(), v }; ui.enter = true; render(); }, 'Part of the day'); b.classList.add('partseg'); return b; };
 function thankLine(q) {
   const [, , say, ph] = THANKS.find(t => t[0] === q), k = ui.day, d = peek(k).thanks || {};

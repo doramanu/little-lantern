@@ -6,14 +6,14 @@ const Grid9 = (() => {
   // Each box goes to the highest free spot, then small holes under it are closed so the edges line up.
   function lay(box) {
     const W = box.clientWidth, L = [...box.children]; if (!W || !L.length) return; box.classList.add('grid9', 'sizing');
-    const P = L.map(e => { const n = span(+(e.dataset.w || 0), W); e.style.gridColumn = 'span ' + n; e.style.gridRow = 'auto'; return { e, n }; }); P.forEach(p => p.h = Math.ceil(p.e.offsetHeight));
+    L.forEach(e => e.classList.toggle('tallset', W >= 620 && !!e.dataset.h)); const P = L.map(e => { const n = span(+(e.dataset.w || 0), W); e.style.gridColumn = 'span ' + n; e.style.gridRow = 'auto'; return { e, n }; }); P.forEach(p => p.h = Math.ceil(p.e.offsetHeight));
     const sky = Array(6).fill(0); for (const p of P) { let best = null; for (let x = 0; x + p.n <= 6; x += p.n === 3 ? 3 : 2) { const y = Math.max(...sky.slice(x, x + p.n)); if (!best || y < best.y) best = { x, y }; } Object.assign(p, best); sky.fill(p.y + p.h + GAP, p.x, p.x + p.n); }
     // A box may grow a little sideways into empty space next to it. Then everything drops into place again at its new width.
     const hits = (p, a, b) => P.some(q => q !== p && q.x < b && a < q.x + q.n && q.y < p.y + p.h + GAP && p.y < q.y + q.h + GAP);
-    if (W >= 620) { for (const p of P) { const max = p.n === 2 ? 3 : p.n === 3 ? 4 : 6; while (p.n < max && p.x + p.n < 6 && !hits(p, p.x + p.n, p.x + p.n + 1)) p.n++; while (p.n < max && p.x > 0 && !hits(p, p.x - 1, p.x)) { p.x--; p.n++; } if (p.n === 5) { p.n = 4; } }
+    if (W >= 620) { for (const p of P) { if ('fix' in p.e.dataset) continue; const max = p.n === 2 ? 3 : p.n === 3 ? 4 : 6; while (p.n < max && p.x + p.n < 6 && !hits(p, p.x + p.n, p.x + p.n + 1)) p.n++; while (p.n < max && p.x > 0 && !hits(p, p.x - 1, p.x)) { p.x--; p.n++; } if (p.n === 5) { p.n = 4; } }
       P.forEach(p => p.e.style.gridColumn = 'span ' + p.n); P.forEach(p => p.h = Math.ceil(p.e.offsetHeight)); sky.fill(0); for (const p of [...P].sort((a, b) => a.y - b.y)) { p.y = Math.max(...sky.slice(p.x, p.x + p.n)); sky.fill(p.y + p.h + GAP, p.x, p.x + p.n); } }
     const end = Math.max(...sky) - GAP;
-    for (const p of P) { const low = p.y + p.h, under = P.filter(q => q.y >= low && q.x < p.x + p.n && p.x < q.x + q.n), to = under.length ? Math.min(...under.map(q => q.y)) - GAP : end, more = to - low; if (more > 0 && more <= (under.length ? 300 : 190)) p.h += more; }
+    for (const p of P) { const low = p.y + p.h, under = P.filter(q => q.y >= low && q.x < p.x + p.n && p.x < q.x + q.n), to = under.length ? Math.min(...under.map(q => q.y)) - GAP : end, more = to - low; if (more > 0 && !p.e.dataset.h && more <= (under.length ? 300 : 190)) p.h += more; }
     for (const p of P) { p.e.style.gridColumn = `${p.x + 1} / span ${p.n}`; p.e.style.gridRow = `${Math.round(p.y / U) + 1} / span ${Math.round((p.h + GAP) / U)}`; }
     box.classList.remove('sizing'); watch(box);
   }
@@ -21,7 +21,7 @@ const Grid9 = (() => {
   const spills = b => { const end = b.getBoundingClientRect().bottom; return [...b.children].some(c => { const p = getComputedStyle(c).position; return p !== 'absolute' && p !== 'fixed' && c.getBoundingClientRect().bottom > end + 1; }); };
   let eye, tries = 0, last9 = 0;
   function watch(box) {
-    eye ||= new ResizeObserver(es => { if (dragging) return; const bad = new Set(es.map(e => e.target.closest('.mygrid')).filter(g => g?.isConnected && [...g.children].some(spills))); if (!bad.size) return; if (Date.now() - last9 > 2500) { tries = 0; last9 = Date.now(); } if (++tries < 9) requestAnimationFrame(() => bad.forEach(g => g.isConnected && !dragging && lay(g))); });
+    eye ||= new ResizeObserver(es => { if (dragging) return; const bad = new Set(es.map(e => e.target.closest('.mygrid')).filter(g => g?.isConnected && [...g.children].some(c => !c.classList.contains('tallset') && spills(c)))); if (!bad.size) return; if (Date.now() - last9 > 2500) { tries = 0; last9 = Date.now(); } if (++tries < 9) requestAnimationFrame(() => bad.forEach(g => g.isConnected && !dragging && lay(g))); });
     if (box.dataset.seen) return; box.dataset.seen = '1'; for (const b of box.children) for (const c of b.children) eye.observe(c);
   }
   const all = () => document.querySelectorAll('.mygrid').forEach(lay); let T, W = innerWidth;
@@ -62,9 +62,9 @@ const arrowsOf = (e, fn) => { const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown
 const nudge = (l, i, by) => { const j = clamp(i + by, 0, l.length - 1); if (i < 0 || j === i) return false; l.splice(j, 0, l.splice(i, 1)[0]); return true; };
 
 /* ---------- moving and resizing the boxes every page already has ---------- */
-const layKey = () => ui.view + (ui.view === 'week' && ui.monthly ? '-m' : ''), canLay = v => canTidy(v) && v !== 'focus', SIZEN = ['Small', 'Half', 'Wide', 'Full'];
+const layKey = () => ui.view + (ui.view === 'week' && ui.monthly ? '-m' : ''), canLay = v => canTidy(v), SIZEN = ['Small', 'Half', 'Wide', 'Full'];
 const WIDE9 = { jars: 3, cal: 3, wstats: 3, rings: 3, review: 3, reset: 3, steps: 3, tray: 3, mcal: 2, quote: 3, week: 3, pins: 3, glance: 3, stars: 3, sky: 3, watch: 3, library: 3, yboard: 3, season: 3, vision: 3, map: 3, bingo: 1, balance: 1, ysky: 2, heat: 3, mhab: 2, gallery: 2, asks: 3, shop: 1, trips: 1 };
-const laySaved = o => ({ lay: Object.fromEntries(Object.entries(o.lay && typeof o.lay === 'object' ? o.lay : {}).filter(([k, v]) => /^[a-z]{2,10}(-m)?$/.test(k) && v && Array.isArray(v.o)).map(([k, v]) => [k, { o: [...new Set(v.o.filter(q => typeof q === 'string' && q.length < 60))].slice(0, 80), w: Object.fromEntries(Object.entries(v.w && typeof v.w === 'object' ? v.w : {}).filter(([q, n]) => q.length < 60 && Number.isInteger(n) && n >= 0 && n <= 3)) }])) });
+const laySaved = o => ({ lay: Object.fromEntries(Object.entries(o.lay && typeof o.lay === 'object' ? o.lay : {}).filter(([k, v]) => /^[a-z]{2,10}(-m)?$/.test(k) && v && Array.isArray(v.o)).map(([k, v]) => [k, { o: [...new Set(v.o.filter(q => typeof q === 'string' && q.length < 60))].slice(0, 80), w: Object.fromEntries(Object.entries(v.w && typeof v.w === 'object' ? v.w : {}).filter(([q, n]) => q.length < 60 && Number.isInteger(n) && n >= 0 && n <= 3)), ...(v.h && typeof v.h === 'object' ? { h: Object.fromEntries(Object.entries(v.h).filter(([q, n]) => q.length < 60 && goodH(n))) } : {}) }])) });
 const topBoxes = main => [...main.querySelectorAll('[data-box]')].filter(e => !e.parentElement.closest('[data-box]'));
 // The first time something is moved, the page's own order and sizes are the starting point.
 function startLay() {
@@ -72,10 +72,10 @@ function startLay() {
   return S.lay[k] = { o: L.map(x => x[0]), w: Object.fromEntries(L.map(([q, r]) => { const f = r.width / W; return [q, innerWidth < 900 ? WIDE9[q] || 0 : f < .42 ? 0 : f < .6 ? 1 : f < .85 ? 2 : 3]; })) };
 }
 function applyLay(main) {
-  const L = S.lay[layKey()]; if (!L || !canLay(ui.view) || main.querySelector('.mygrid')) return; const B = topBoxes(main); if (!B.length) return;
+  const L = S.lay[layKey()]; if (!L || !canLay(ui.view) || main.querySelector('.mygrid:not(.adds9)')) return; const B = topBoxes(main); if (!B.length) return;
   const at = q => { const i = L.o.indexOf(q.dataset.box); return i < 0 ? 999 : i; }, first = B[0]; let top = first; while (top.parentElement !== main) top = top.parentElement;
-  const grid = h('div', { class: 'mygrid' }), old = new Set(B.map(b => b.parentElement)); top.before(grid);
-  B.map((b, i) => [b, at(b), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([b]) => { b.dataset.w = L.w[b.dataset.box] ?? WIDE9[b.dataset.box] ?? 0; b.style.height = ''; grid.append(b); });
+  const grid = h('div', { class: 'mygrid' }), old = new Set(B.map(b => b.parentElement)); top[ui.view === 'focus' ? 'after' : 'before'](grid);
+  B.map((b, i) => [b, at(b), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([b]) => { b.dataset.w = L.w[b.dataset.box] ?? WIDE9[b.dataset.box] ?? b.dataset.w ?? 0; b.style.height = ''; if (L.h?.[b.dataset.box] != null) size9(b, b.dataset.w, L.h[b.dataset.box]); grid.append(b); });
   for (let p of old) while (p && p !== main && !p.children.length && !p.textContent.trim()) { const q = p.parentElement; p.remove(); p = q; }
 }
 // In edit mode every box can be dragged, and has a size button.
@@ -84,10 +84,10 @@ function layTools(main) {
   topBoxes(main).forEach(e => {
     const k = e.dataset.box, w = +(e.dataset.w ?? -1);
     e.append(h('div', { class: 'laybar' }, grip9('mv-' + k, 'Move ' + boxName(k), { onkeydown: v => arrowsOf(v, by => { const L = startLay(), on = topBoxes($('#main')).map(q => q.dataset.box), i = on.indexOf(k), to = on[i + by]; if (!to) return; const l = L.o.filter(q => q !== k), j = l.indexOf(to); if (j < 0) return; l.splice(by > 0 ? j + 1 : j, 0, k); slide(() => commit(() => L.o = l)); }) }),
-      h('button', { type: 'button', class: 'szb', id: 'sz-' + k, 'aria-label': `Size of ${boxName(k)}: ${SIZEN[w] || 'as usual'}. Press to change it.`, onclick: () => { const L = startLay(); slide(() => commit(() => L.w[k] = ((L.w[k] ?? 0) + 1) % 4)); } }, icon('size9'), h('span', {}, SIZEN[w] || 'Size'))));
+      h('button', { type: 'button', class: 'szb', id: 'sz-' + k, 'aria-label': `Size of ${boxName(k)}: ${SIZEN[w] || 'as usual'}. Press to change it.`, onclick: () => { const L = startLay(); slide(() => commit(() => { L.w[k] = ((L.w[k] ?? 0) + 1) % 4; (L.h ||= {})[k] ??= 0; })); } }, icon('size9'), h('span', {}, SIZEN[w] || 'Size')), iconBtn('movepg', `Move ${boxName(k)} to another page`, () => { const a = addAt(k); moveDialog(a ? null : k, a?.[1]); }, { id: 'mo-' + k }), k.startsWith('b:') && addAt(k)[1].t !== 'box' && iconBtn('edit', 'Change ' + boxName(k), () => blockDialog(addsOf(ui.view), addAt(k)[1]), { id: 'ae-' + k.slice(2) })), corner9(boxName(k), () => { const L = S.lay[layKey()]; return { w: L?.w[k] ?? Math.max(0, +(e.dataset.w ?? 0)), h: L?.h?.[k] || 0 }; }, (w9, H) => { const L = startLay(); slide(() => commit(() => { L.w[k] = w9; (L.h ||= {})[k] = H; })); }));
   });
 }
 addEventListener('pointerdown', e => {
   if (!ui.tidy || !(e.target instanceof Element) || !canLay(ui.view)) return; const b = e.target.closest('#main [data-box]'), g = e.target.closest('.grip9'); if (!b || !g && (e.pointerType !== 'mouse' || e.target.closest('button'))) return; const box = topBoxes($('#main')).find(q => q.contains(b)); if (!box) return;
-  dragSort(e, box, { lists: () => [...document.querySelectorAll('#main .mygrid')], sel: ':scope>[data-box]', start: () => { if (!document.querySelector('#main .mygrid')) { startLay(); applyLay($('#main')); $('#main').querySelectorAll('.mygrid').forEach(Grid9.lay); } }, done: () => { const L = startLay(), now = [...document.querySelectorAll('#main .mygrid>[data-box]')].map(q => q.dataset.box); commit(() => L.o = [...now, ...L.o.filter(q => !now.includes(q))]); } });
+  dragSort(e, box, { lists: () => [...document.querySelectorAll('#main .mygrid')], sel: ':scope>[data-box]', start: () => { if (!document.querySelector('#main .mygrid:not(.adds9)')) { startLay(); applyLay($('#main')); $('#main').querySelectorAll('.mygrid').forEach(Grid9.lay); } }, done: () => { const L = startLay(), now = [...document.querySelectorAll('#main .mygrid>[data-box]')].map(q => q.dataset.box); commit(() => L.o = [...now, ...L.o.filter(q => !now.includes(q))]); } });
 });
