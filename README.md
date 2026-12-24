@@ -54,6 +54,6 @@ Everything you write is saved in your own browser, and the makers of Little Lant
 
 - **Google Drive sync:** keeps your planner in your own Google Drive and opens it on your other devices. Off until you switch it on.
 - **Backups:** saves a file every day, week or month. Without sync, clearing the browser's data erases your entries, so keep one.
-- **Lock my backups:** protects your backups and your Google Drive copy with a password.
+- **Locks:** one optional password for journal pages, stars, letters, your backups or the whole planner. You choose your ways back in when you set it: a rescue code, plus your fingerprint or face, your Google account or your own question.
 
 Read the [privacy page](https://doramanu.github.io/little-lantern/privacy.html) for the details.
