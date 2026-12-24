@@ -270,3 +270,6 @@ html[data-theme=noel] .noelb .seatone{opacity:0}html[data-theme=noel] [data-ph=d
 html[data-theme=noel]:has(.noelb,.fon) #bg{mask:radial-gradient(circle at 100% 100%,transparent 260px,#000 330px)}
 @media(max-width:640px){html[data-theme=noel] .bn:not(.vbn),html[data-theme=noel] .bn:not(.vbn)>*{--sk:.56px}html[data-theme=noel] .bn:not(.vbn){background:linear-gradient(#14153a,#232252 60%,#3a2f63)}html[data-theme=noel] .bn .noelb{height:224px;top:auto;mask:linear-gradient(transparent,#000 34%)}html[data-theme=noel] .bn:not(.vbn) .orns{top:236px}html[data-theme=noel] .bn:not(.vbn) .palspot{width:92px}}
 @media(max-width:640px){html[data-theme=noel] .bn .critters{top:auto;bottom:0;height:250px}}
+/* The painted Christmas sky is always night, so its words stay light at every hour. */
+html[data-theme=noel] .bn:not(.vbn){color:#fff6e4}html[data-theme=noel] .bn:not(.vbn) .bntext{color:#fff6e4;text-shadow:0 1px 10px rgba(20,10,45,.8),0 0 3px rgba(20,10,45,.7)}html[data-theme=noel] .bn:not(.vbn) .bntext :is(h1,p,.datebar,.datebar *,#clock,#clock *){color:#fff6e4}html[data-theme=noel] .noelb .seatone{display:none}
+html[data-theme=noel] .bn:not(.vbn) .ostring path{stroke:#ffe9c4}
