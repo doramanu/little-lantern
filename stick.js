@@ -15,7 +15,8 @@ function stkSaved(o) {
 const stkPics = () => Object.values(S.stk).flat().filter(p => p.a === 'pic').map(p => p.p);
 // The things on a page a sticker can hold on to, by name.
 function stkHolds(main) { const m = new Map(); main.querySelectorAll('[data-box],[data-blk]').forEach(e => { const k = e.dataset.box || 'k:' + e.dataset.blk; if (!m.has(k) && e.offsetWidth) m.set(k, e); }); [['~bn', '.bn'], ['~head', '.head'], ['~focus', '.fstage']].forEach(([k, q]) => { const e = main.querySelector(q); if (e) m.set(k, e); }); return m; }
-const flat9 = (e, L) => { const r = e.getBoundingClientRect(), w = e.offsetWidth || r.width, t = e.offsetHeight || r.height; return { x: r.left + r.width / 2 - w / 2 - L.left, y: r.top + r.height / 2 - t / 2 - L.top, w, h: t }; };   // without the wobble of edit mode
+// Where a box really sits on the page, without the wobble of edit mode or the lift under the mouse.
+const flat9 = (e, L) => { let x = 0, y = 0, n = e; const top = $('#main'); while (n && n !== top) { x += n.offsetLeft + (n === e ? 0 : n.clientLeft); y += n.offsetTop + (n === e ? 0 : n.clientTop); n = n.offsetParent; } const r = e.getBoundingClientRect(), w = e.offsetWidth || r.width, t = e.offsetHeight || r.height; return n ? { x, y, w, h: t } : { x: r.left + r.width / 2 - w / 2 - L.left, y: r.top + r.height / 2 - t / 2 - L.top, w, h: t }; };
 // Where each sticker belongs right now, or null when its box is not on the page.
 function stkNow(p, holds, L) {
   if (p.ak === undefined) return { ...p }; let x, y, w = p.aw;
@@ -28,7 +29,7 @@ function stkHold(p, holds, L) {
   for (const [k, e] of holds) { const b = flat9(e, L), d = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)); if (d < 260 && (!best || d < best.d - .5 || Math.abs(d - best.d) <= .5 && b.w * b.h < best.b.w * best.b.h)) best = { k, b, d }; }
   const b = best?.b; return { ...p, ak: best?.k || '', ax: b ? (x - b.x) / b.w : p.x, ay: b ? (y - b.y) / b.h : y, aw: w, af: w / (b ? b.w : L.width) };
 }
-const stkBox = () => $('#main .stk9'), stkRect = () => { const r = stkBox().getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width || 1 }; };
+const stkBox = () => $('#main .pgstk'), stkRect = () => { const r = stkBox().getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width || 1 }; };
 // A new sticker starts small, in the part of the page you are looking at.
 function stkStart(o, p, n) { const L = stkRect(); if (p.s === undefined) o.s *= clamp(480 / L.width, .3, 1); if (p.x === undefined) { o.x = innerWidth > 860 ? .3 + n * .13 % .5 : .25 + n * .19 % .5; o.y = (innerHeight * (.18 + n * .07 % .2) - L.top) / L.width; } }
 const stkApi = v => decorator({ key: 'pg', own: true, sheet: true, plain: stkStart, big: 700,
@@ -38,7 +39,7 @@ let stkSeen = null;
 // After a page is drawn: lay the stickers over it, and the tray when you are placing them.
 function pageStickers(main) {
   const v = ui.view; if (ui.stick && ui.stick !== v) ui.stick = null; const on = ui.stick === v, l = S.stk[v]; stkSeen?.disconnect(); stkSeen = null; main.classList.toggle('sticking', on); if (!stkPage(v) || !on && (!l || ui.tidy || ui.build)) return;
-  const box = h('div', { class: 'stk9', 'aria-hidden': on ? null : 'true' }); main.append(box); let last = '';
+  const box = h('div', { class: 'pgstk', 'aria-hidden': on ? null : 'true' }); main.append(box); let last = '';
   const lay = () => {
     if (!box.isConnected || dragging) return; const holds = stkHolds(main), L = stkRect(), now = (S.stk[v] || []).map(p => stkNow(p, holds, L)).filter(Boolean), sum = now.map(p => [p.id, p.x.toFixed(4), p.y.toFixed(4), p.s.toFixed(4)].join()).join('|'); if (sum === last && box.firstChild) return; last = sum;
     if (on) { const e = [...box.querySelectorAll('.dp')]; if (e.length === now.length && e.length) return now.forEach((p, i) => placeArt(e[i], p)); }

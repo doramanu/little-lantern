@@ -490,8 +490,8 @@ dialog.maker{width:min(1080px,calc(100vw - 24px));max-width:none}.mkdrop{display
 @media(min-width:861px){#nav button{scroll-margin-bottom:120px}}
 @media(max-width:760px){.mkl>.row{flex-wrap:wrap;gap:4px}.mkl .ib{width:38px}.mkl .choice button{padding-inline:10px}.mkl .mini{padding-inline:12px}}
 /* ---------- stickers on any page, and a memory ---------- */
-#main{position:relative}.stk9{position:absolute;inset:0;z-index:5;pointer-events:none}.sticking>:not(.stk9,.stkdock){pointer-events:none;user-select:none}.sticking .stk9{z-index:6}.stkdock{z-index:12;max-height:46vh;overflow:auto;grid-column:1/-1}.stkdock .between b{font-size:17px}
+#main{position:relative}.pgstk{position:absolute;inset:0;z-index:5;pointer-events:none}.sticking>:not(.pgstk,.stkdock){pointer-events:none;user-select:none}.sticking .pgstk{z-index:6}.stkdock{z-index:12;max-height:46vh;overflow:auto;grid-column:1/-1}.stkdock .between b{font-size:17px}
 .memin{display:flex;gap:16px;align-items:center}.memin p{margin:4px 0 10px;overflow-wrap:anywhere;white-space:pre-line}.memin small{color:var(--soft);font-size:15px}.mempic{flex:none;width:112px;padding:6px 6px 14px;background:#fffdf8;box-shadow:0 3px 10px rgba(30,20,20,.2);rotate:-2deg}.mempic img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 @media(max-width:860px){.stkdock{bottom:78px;max-height:42vh}}
 .v-today>.mem9{margin-bottom:16px}
-.stk9 .deco{width:100%;height:100%;inset:0}body:has(.stkdock) #toast{bottom:auto;top:14px}
+.pgstk .deco{width:100%;height:100%;inset:0}body:has(.stkdock) #toast{bottom:auto;top:14px}

@@ -13,7 +13,10 @@
 - **Planner:** tasks, a week and month view, habits, goals, a focus timer and special days.
 - **Care:** sleep, water, movement, skincare and cycle.
 - **Just for you:** question books, bingo, a big vision board, a watchlist, books, trips, shopping lists, and a studio for the skills you are learning.
-- **Themes:** 18 to choose from, each with its own movement, which you can switch off.
+- **Your own layout:** move, resize or hide the boxes on a page, add sections, put stickers anywhere, and shorten or rename the menu. Undo and redo are always there.
+- **Your own pages:** start from a ready-made page or an empty one.
+- **Themes:** 18 to choose from, or make your own from a photo. Each has its own movement, which you can switch off.
+- **Moving wallpaper:** put a theme on your desktop, with the day and time. Choose one in **Settings**, **Look**.
 
 ## A look around
 
@@ -44,7 +47,10 @@
 
 1. Open the [website](https://doramanu.github.io/little-lantern/) in Edge or Chrome.
 2. Pick a theme and begin writing.
-3. To install it as an app, choose **Settings**, **Backup and privacy**, **Get the app**.
+3. Keep it as an app:
+   - **iPhone:** in Safari, tap **Share** (tap the three dots first if you do not see it), then **Add to Home Screen**. Do this before you start writing.
+   - **Android:** in Chrome, tap the three dots, then **Install app** or **Add to Home screen**.
+   - **Computer:** choose **Settings**, **Backup and privacy**, **Get the app**.
 
 It also opens without internet after the first visit. For your own copy, choose **Code**, **Download ZIP**, unpack it and open `index.html`.
 
