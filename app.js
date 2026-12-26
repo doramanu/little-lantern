@@ -140,7 +140,8 @@ function merge3(b, m, t) {
       }
       return out;
     }
-    if (m.length === t.length && o.length === m.length) return m.map((x, i) => merge3(o[i], x, t[i]));
+    const sealed9 = all.length && all.every(lkOk);   // locked words cannot be joined from outside, so both versions stay and join when they are opened
+    if (!sealed9 && m.length === t.length && o.length === m.length) return m.map((x, i) => merge3(o[i], x, t[i]));
     if (all.every(x => typeof x === 'string') && [o, m, t].every(l => new Set(l).size === l.length)) return [...t.filter(x => m.includes(x) || !o.includes(x)), ...m.filter(x => !t.includes(x) && !o.includes(x))];
     return m;
   }
@@ -275,7 +276,7 @@ function applyTheme() {
   Scene.set(isMine() ? 'own' : S.theme, S.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches, look);
 }
 function render() {
-  if (ui.locked) return; if (S.repeats.length) { Steps.flush(); if (growTasks(viewedTo())) { save(); Steps.flush(true); } }
+  if (ui.locked) return; leavePages(); if (S.repeats.length) { Steps.flush(); if (growTasks(viewedTo())) { save(); Steps.flush(true); } }
   const stay = ui.enter ? null : scrollY, a = document.activeElement, id = a && a !== document.body && a.id, text = id && 'selectionStart' in a && a.type !== 'number' ? [a.selectionStart, a.selectionEnd] : null;
   const keep = {}; document.querySelectorAll('[data-keep]').forEach(e => keep[e.dataset.keep] = [e.scrollTop, e.scrollLeft]);
   const views = { today: viewToday, week: weekPage, care: viewCare, home: viewHome, nook: viewNook, goals: viewGoals, focus: viewFocus, year: viewYear, journal: viewJournal, reflect: viewReflect, reset: viewReset, studio: viewStudio, settings: viewSettings };
@@ -639,7 +640,7 @@ const wall = wallAsked(); if (wall) return wallpaper(wall);
 await loadAll(); await loadFolder(); bringDrafts(); Object.assign(ui, { day: today(), week: monday(today()), pick: today(), seen: today(), year: +today().slice(0, 4), goalYear: goalYear() });
 const toSync = location.hash === '#sync'; if (toSync) { ui.view = 'settings'; ui.set = 'keep'; }   // a link straight to the sync box
 const before = S.theme; if (followMonth()) { save(); if (S.started) sayMonth(before); }
-Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); S.lock?.v ? await bioStart() : bioStart(); lockAgain(); const shut = !!S.lock && !locked; if (shut) lockNow(() => { if (S.intro && !refreshed()) opening(); }); render();
+Scene.init($('#bg'), $('#ambient'), $('#fx')); applyTheme(); S.lock?.v ? await bioStart() : bioStart(); shutOpen(); const shut = !!S.lock && !locked; if (shut) lockNow(() => { if (S.intro && !refreshed()) opening(); }); render();
 if (loadWarning) toast(loadWarning, null, 20000);
 if (locked || shut); else if (!S.started) welcome(); else if (S.intro && !toSync && !refreshed()) opening();
 ticker = setInterval(tick, 250); tick(); ui.enter = true; render(); samePage(); driveStart(); Nudge.start();

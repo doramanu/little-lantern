@@ -28,7 +28,7 @@ const blkName = b => b.n || (b.t === 'box' ? boxName(b.k) || 'Box' : BLOCKS[b.t]
 const liveBlocks = l => ui.tidy || ui.build ? l : l.filter(b => b.t !== 'box' || boxView(b));
 
 /* ---------- moving ---------- */
-const placeOf = v => ownOf(v) || addsOf(v), holds = v => !!ownOf(v) || canLay(v);
+const placeOf = v => ownOf(v) || addsOf(v), holds = v => !!ownOf(v) && !pageShut(v) || canLay(v);
 function moveBox(k, b, to) {
   const from = ui.view, name = b ? blkName(b) : boxName(k), key = b?.t === 'box' ? b.k : b ? null : k, back = key && homeOf(key) === to, D = placeOf(to); if (!back && D.blocks.length >= BMAX) return toast('That page is full.');
   slide(() => undoable(`${name} is on ${navName(to)} now.`, () => {

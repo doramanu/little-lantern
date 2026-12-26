@@ -6,7 +6,7 @@
 let DRIVE_ID = ['https://doramanu.github.io', 'http://127.0.0.1:4827'].includes(location.origin) ? '746695101458-199q57nqrtsvfomq53gk1eu1pb79jabe.apps.googleusercontent.com' : '';
 let DRIVE_API = 'https://www.googleapis.com';
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';   // only this app's own hidden folder, never the person's files
-const SYNCV = 8;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
+const SYNCV = 9;                                    // raise this whenever a new kind of saved data is added, so an older copy of the planner cannot drop it
 const HERE = ['lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'motion'];   // stays on each device
 const canDrive = () => !!DRIVE_ID && /^https?:$/.test(location.protocol) && !!globalThis.crypto?.subtle;
 const oops = (kind, more) => Object.assign(new Error(kind), { kind }, more);
@@ -116,7 +116,7 @@ function putPlanner(r) {
   Steps.flush(); adopt(S, normalise({ ...r, ...here, started: true })); hideUndo(); save(); Steps.rebase(); $('dialog.welc')?.remove(); if (before !== S.theme || !dragging) { applyTheme(); render(); }
 }
 const PLAN = {
-  tidy: s => without(normalise(s)), get: () => without(S),
+  tidy: s => without(normalise(s)), get: () => openPlain() ? null : without(S),   // opened in the middle of a round: it goes with the next one
   take: (t, b) => { const m = without(S); let r; if (!b) { if (emptyHere()) r = t; else { const own = sameNames(m, t); r = bothWords(null, own, t, merge3({}, t, own)); } } else r = bothWords(b, m, t, merge3(b, m, t)); if (!alike(r, m) || !S.started) putPlanner(r); },
   extra: () => ({ lk: { at: S.sealAt, on: S.sealed } }),
   // Locking is decided once for all devices: the newest choice wins.
@@ -144,7 +144,7 @@ async function syncRound(first) {
   // Take in what is new first, so the pictures that belong to it are known.
   if (files.has('planner')) pulled = await syncDoc('planner', { ...P, get: () => null }, cx);
   const now = await mark(), picName = id => 'pic-' + id + (now && '.' + now), onDrive = new Map(); for (const n of files.keys()) { const x = /^pic-([\w-]{1,40})(?:\.([0-9a-f]+))?$/.exec(n); if (x) onDrive.set(x[1], [...(onDrive.get(x[1]) || []), n]); }
-  const live = [...new Set(allPics())], here = new Set((await Vault.run('readonly', o => o.getAllKeys())).map(String)); let done = 0; const step = (t, all) => { done++; say9('busy', all > 4 ? `${t} ${done} of ${all}` : ''); };
+  const bare = openPicIds(), live = [...new Set(allPics())].filter(id => !bare.has(id)), here = new Set((await Vault.run('readonly', o => o.getAllKeys())).map(String)); let done = 0; const step = (t, all) => { done++; say9('busy', all > 4 ? `${t} ${done} of ${all}` : ''); };
   const send = live.filter(id => here.has(picKey(id)) && !files.has(picName(id)));
   await pool(send, 3, async id => { const v = await Vault.run('readonly', o => o.get(picKey(id))); if (typeof v === 'string') { files.set(picName(id), await driveUp('', picName(id), await wrapUp(v, await mySeal()))); for (const n of onDrive.get(id) || []) if (n !== picName(id)) { await driveDrop(files.get(n).id); files.delete(n); } } step('Sending pictures,', send.length); });
   if (!$('dialog')) for (const b of S.boards.slice()) if (/^[\w-]{1,40}$/.test(b.id)) pulled = await syncDoc('board-' + b.id, boardDoc(b.id), cx) || pulled;
@@ -165,7 +165,8 @@ const ago9 = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1
 const drvLine = () => drv.state === 'busy' ? (drv.note || 'Syncing') + '…' : SAYS[drv.state] || (S.drive.at ? `Synced ${ago9(S.drive.at)}.` : 'Not synced yet.');
 function say9(state, note = '') { drv.state = state; drv.note = note; const e = $('#drv-say'); if (e) e.textContent = drvLine(); const b = $('#drv-pass'); if (b) b.hidden = state !== 'pass'; }
 async function syncNow(asked, first) {
-  if (!S?.drive?.on || !canDrive() || locked || loadWarning || ui.locked) return false; if (drv.busy) { drv.again = true; return false; }
+  if (!S?.drive?.on || !canDrive() || locked || loadWarning || ui.locked) return false; if (openPlain()) { if (!asked) return false; await shutOpen(); }   // a page opened for reading waits until it is locked again
+  if (drv.busy) { drv.again = true; return false; }
   if (!signedIn()) { if (!asked) { say9('tap'); return false; } try { await signIn(S.drive.who); await sameOwner(); } catch (e) { say9(e.kind === 'offline' ? 'offline' : 'tap'); toast(SAYS[e.kind] || SAYS.error); return false; } if (!S.drive.on) return false; }
   drv.busy = true; drv.again = false; drv.last = Date.now(); say9('busy'); let ok = false;
   const go1 = async () => {

@@ -38,7 +38,7 @@ const stkApi = v => decorator({ key: 'pg', own: true, sheet: true, plain: stkSta
 let stkSeen = null;
 // After a page is drawn: lay the stickers over it, and the tray when you are placing them.
 function pageStickers(main) {
-  const v = ui.view; if (ui.stick && ui.stick !== v) ui.stick = null; const on = ui.stick === v, l = S.stk[v]; stkSeen?.disconnect(); stkSeen = null; main.classList.toggle('sticking', on); if (!stkPage(v) || !on && (!l || ui.tidy || ui.build)) return;
+  const v = ui.view; if (ui.stick && ui.stick !== v) ui.stick = null; const on = ui.stick === v, l = S.stk[v]; stkSeen?.disconnect(); stkSeen = null; main.classList.toggle('sticking', on); if (!stkPage(v) || pageShut(v) || !on && (!l || ui.tidy || ui.build)) return;
   const box = h('div', { class: 'pgstk', 'aria-hidden': on ? null : 'true' }); main.append(box); let last = '';
   const lay = () => {
     if (!box.isConnected || dragging) return; const holds = stkHolds(main), L = stkRect(), now = (S.stk[v] || []).map(p => stkNow(p, holds, L)).filter(Boolean), sum = now.map(p => [p.id, p.x.toFixed(4), p.y.toFixed(4), p.s.toFixed(4)].join()).join('|'); if (sum === last && box.firstChild) return; last = sum;

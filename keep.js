@@ -16,7 +16,7 @@ async function plainParts() {
 }
 const BKDAYS = { day: 1, week: 7, month: 30 };
 let bkHold = '';   // after a failure it waits until tomorrow, without pretending a backup was made
-const backupDue = () => S.started && !locked && bkHold !== today() && S.auto !== 'off' && Object.keys(S.days).length > 2 && (!S.lastBackup || between(S.lastBackup, today()) >= BKDAYS[S.auto]);
+const backupDue = () => S.started && !locked && !openPlain() && bkHold !== today() && S.auto !== 'off' && Object.keys(S.days).length > 2 && (!S.lastBackup || between(S.lastBackup, today()) >= BKDAYS[S.auto]);
 const AUTO = /^(little-lantern|dear-\d{4})-auto-\d{4}-\d\d-\d\d\.json$/;
 async function toFolder(parts, name) {
   if (!folder) return false;
@@ -84,6 +84,7 @@ async function makeSeal(pass, hint) {
 }
 const keepSeal = q => Vault.run('readwrite', o => q ? o.put(q, 'seal') : o.delete('seal')).then(() => q && ringAdd(q));
 async function backupParts() {
+  if (openPlain()) await shutOpen();   // an open page never ends up readable in a file
   const p = await plainParts(); if (!S.sealed) return p; const q = await sealOf().catch(() => null); if (!q?.key) throw new Error('seal');   // never falls back to an open file
   return { n: p.n, parts: [await sealText(new Blob(p.parts), q)] };
 }

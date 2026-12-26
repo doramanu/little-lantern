@@ -5,7 +5,7 @@
 const Steps = (() => {
   // Things that belong to this device or change by themselves are never undone.
   const SKIP = new Set(['v', 'w9', 'lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'vs', 'va', 'got', 'rgot', 'qseen', 'slim']), SUB = new Set(['days', 'months', 'bk', 'reviews', 'bingo', 'lay', 'show', 'adds', 'stk', 'tale']);
-  const CUT = '\n', LOCKED = /"[\w-]{1,40}\|[A-Za-z0-9+/=]{20,}\|[\w,-]*"/g, sig = v => (v.match(LOCKED) || []).join(), openNow = v => !!v && v.includes('"ag":true'), WHERE = ['view', 'day', 'jday', 'week', 'year', 'goalYear', 'monthly', 'inkDay'];
+  const CUT = '\n', LOCKED = /"[\w-]{1,40}\|[A-Za-z0-9+/=]{20,}\|[\w,-]*"/g, sig = v => (v.match(LOCKED) || []).join(), openNow = (p, v) => !!v && p.startsWith('days') && v.includes('"ag":true'), WHERE = ['view', 'day', 'jday', 'week', 'year', 'goalYear', 'monthly', 'inkDay'];
   let base = null, past = [], next = [], act = 0, heardAct = 0, used = -1, T = 0, typing = null, hideT = 0;
   const flat = () => {
     const m = new Map(); for (const [k, v] of Object.entries(S)) {
@@ -20,7 +20,7 @@ const Steps = (() => {
   function note(auto) {
     clearTimeout(T); T = 0; if (!base || locked) return; const now = flat(), d = new Map();
     for (const [p, v] of now) if (base.get(p) !== v) d.set(p, [base.get(p), v]); for (const [p, v] of base) if (!now.has(p)) d.set(p, [v, undefined]); base = now;
-    for (const [p, [a, b]] of d) if (openNow(a) || openNow(b) || a && b && sig(a) !== sig(b)) { forget(p); d.delete(p); }
+    for (const [p, [a, b]] of d) if (openNow(p, a) || openNow(p, b) || a && b && sig(a) !== sig(b)) { forget(p); d.delete(p); if (p.startsWith('spaces')) { const q = 'stk' + CUT + 'p-' + p.slice(p.indexOf('#') + 1); forget(q); d.delete(q); } }
     if (!d.size) return paint(); const last = past.at(-1), g = heardAct, near = last && last.g === g && Date.now() - last.at < 3000;
     if (!near && (auto || g === used)) return paint();
     if (near) { for (const [p, [a, b]] of d) { const was = last.d.get(p); if (was) { if (was[0] === b) last.d.delete(p); else was[1] = b; } else last.d.set(p, [a, b]); } last.at = Date.now(); if (!last.d.size) past.pop(); }
