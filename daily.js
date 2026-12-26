@@ -12,7 +12,7 @@ function dailySaved(o, { str, num, isDay, isTime, arr }) {
     turn: [0, 2, 4].includes(o.turn) ? o.turn : 4,
     repeats: arr(o.repeats).filter(r => isDay(r.from) && EVERY.includes(r.every) && typeof r.id === 'string' && r.id).slice(0, 300).map(r => ({
       id: str(r.id, 28), text: str(r.text) || 'Task', time: isTime(r.time) ? r.time : null, dur: num(r.dur, 15, 1440, 60), top: !!r.top, every: r.every, n: Math.round(num(r.n, 1, 365, 1)),
-      days: cleanDays(r.days, r.from), dom: Math.round(num(r.dom, 1, 31, +r.from.slice(8))), from: r.from, until: isDay(r.until) ? r.until : null, made: isDay(r.made) ? r.made : null
+      days: cleanDays(r.days, r.from), dom: Math.round(num(r.dom, 1, 31, +r.from.slice(8))), from: r.from, until: isDay(r.until) ? r.until : null, made: isDay(r.made) ? r.made : null, ...remOf(r.rem)
     }))
   };
 }
@@ -44,7 +44,7 @@ function growTasks(to = add(today(), 42)) {
     for (let k = r.made ? add(r.made, 1) : r.from; k <= to; k = add(k, 1)) {
       if (k < now && k !== r.from) { k = add(now, -1); continue; }
       if (r.until && k > r.until) break; const id = `${r.id}-${k}`; if (!fallsOn(r, k) || have.has(id)) continue;
-      S.tasks.push({ id, text: r.text, date: k, time: r.time, dur: r.dur, done: false, top: r.top, step: null, cal: null, rep: r.id }); n++;
+      S.tasks.push({ id, text: r.text, date: k, time: r.time, dur: r.dur, done: false, top: r.top, step: null, cal: null, rep: r.id, ...remOf(r.rem) }); n++;
     }
     r.made = to; n ||= 1;
   }
@@ -83,7 +83,7 @@ function keepTask(t, f, later) {
   if (plan && x.date && (!r || later)) {
     const cut = t.date && t.date < x.date ? t.date : x.date, dom = r && t.date === x.date ? r.dom : plan.dom || +x.date.slice(8); q = r || { id: uid() };
     S.tasks = S.tasks.filter(y => y.id !== t.id && (y.rep !== q.id || y.done || y.date < cut));
-    Object.assign(q, { text: x.text, time: x.time, dur: x.dur, top: x.top, every: plan.every, n: plan.n, days: cleanDays(plan.days, x.date), dom, from: x.date, until: plan.until && plan.until >= x.date ? plan.until : null, made: null });
+    Object.assign(q, { text: x.text, time: x.time, dur: x.dur, top: x.top, rem: x.rem, every: plan.every, n: plan.n, days: cleanDays(plan.days, x.date), dom, from: x.date, until: plan.until && plan.until >= x.date ? plan.until : null, made: null });
     if (!r) S.repeats.push(q); growTasks(viewedTo()); const a = S.tasks.find(y => y.id === `${q.id}-${x.date}`); if (a) { a.done = x.done; if (S.timer.task === t.id) S.timer.task = a.id; } return;
   }
   if (r && !plan) { stopRepeat(r.id, t.date); x.rep = null; }

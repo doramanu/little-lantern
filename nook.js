@@ -273,7 +273,7 @@ function moneyCard() {
 }
 function viewNook() {
   const cols = [[bx('tree', treeCard), bx('songs', songCard)], [bx('breathe', breatheCard), bx('sketch', sketchCard)], [bx('trophies', trophyCard)]].map(c => c.filter(Boolean)).filter(c => c.length);
-  return [h('div', { class: 'head' }, h('h1', {}, 'Nook')), bx('watch', watchCard), bx('library', libraryCard), cols.length > 0 && h('div', { class: 'cols care nookc', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c)))].filter(Boolean);
+  return [h('div', { class: 'head' }, h('h1', {}, 'Nook')), bx('room9', roomCard), bx('watch', watchCard), bx('library', libraryCard), cols.length > 0 && h('div', { class: 'cols care nookc', style: `--n:${cols.length}` }, cols.map(c => h('div', { class: 'col' }, c)))].filter(Boolean);
 }
 
 /* ---------- extra looks at the year ---------- */

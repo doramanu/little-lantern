@@ -4,7 +4,7 @@
 
 const Steps = (() => {
   // Things that belong to this device or change by themselves are never undone.
-  const SKIP = new Set(['v', 'w9', 'lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'vs', 'va', 'got', 'qseen', 'slim']), SUB = new Set(['days', 'months', 'bk', 'reviews', 'bingo', 'lay', 'show', 'adds', 'stk']);
+  const SKIP = new Set(['v', 'w9', 'lock', 'sealed', 'sealAt', 'drive', 'lastBackup', 'auto', 'timer', 'htime', 'started', 'vs', 'va', 'got', 'rgot', 'qseen', 'slim']), SUB = new Set(['days', 'months', 'bk', 'reviews', 'bingo', 'lay', 'show', 'adds', 'stk', 'tale']);
   const CUT = '\n', LOCKED = /"[\w-]{1,40}\|[A-Za-z0-9+/=]{20,}\|[\w,-]*"/g, sig = v => (v.match(LOCKED) || []).join(), openNow = v => !!v && v.includes('"ag":true'), WHERE = ['view', 'day', 'jday', 'week', 'year', 'goalYear', 'monthly', 'inkDay'];
   let base = null, past = [], next = [], act = 0, heardAct = 0, used = -1, T = 0, typing = null, hideT = 0;
   const flat = () => {
