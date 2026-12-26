@@ -9,12 +9,16 @@
 ## What's inside
 
 - **Journal:** a page for every day, with pictures, stickers and moods. Flip through your year as a book, then download or print it.
+- **Your year as a story:** every month becomes a page of its best day, pictures and finished goals.
 - **Letters and jars:** letters that stay sealed until a day you choose, origami star notes, and jars for good memories.
 - **Planner:** tasks, a week and month view, habits, goals, a focus timer and special days.
+- **A room that grows:** keep your habits, and a plant, a lamp or a cat moves in.
+- **Gentle reminders:** small notes for tasks and special days while the planner is open.
 - **Care:** sleep, water, movement, skincare and cycle.
 - **Just for you:** question books, bingo, a big vision board, a watchlist, books, trips, shopping lists, and a studio for the skills you are learning.
 - **Your own layout:** move, resize or hide the boxes on a page, add sections, put stickers anywhere, and shorten or rename the menu. Undo and redo are always there.
 - **Your own pages:** start from a ready-made page or an empty one.
+- **Private pages:** lock any page you make with your one password.
 - **Themes:** 18 to choose from, or make your own from a photo. Each has its own movement, which you can switch off.
 - **Moving wallpaper:** put a theme on your desktop, with the day and time. Choose one in **Settings**, **Look**.
 
